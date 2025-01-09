@@ -1,4 +1,5 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
+import { reconcileStatusMap } from "../../utils/map";
 
 export const getFilteredTransactions = createAsyncThunk('allTransactions/getFilteredTransactions', 
   async ({filters, page, items, signal}, {rejectWithValue}) => {
@@ -8,7 +9,10 @@ export const getFilteredTransactions = createAsyncThunk('allTransactions/getFilt
     if(filters.sort) {query.append('sort', filters.sort)}
 
     for(const [key, value] of Object.entries(filters)) {
-      if(Array.isArray(value) && key !== 'sort') {
+      if(key === 'reconcileStatus' && value?.length) {
+        value.forEach(item => query.append(key, reconcileStatusMap[item]))
+      }
+      else if(Array.isArray(value) && key !== 'sort') {
         value.forEach(item => query.append(key, item))
       }
       else if(value && key !== 'sort') {query.append(key, value)}

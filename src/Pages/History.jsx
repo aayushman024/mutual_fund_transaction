@@ -10,6 +10,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { color } from '../Statuscolor/color'
 import { getAllAmc, getRMNames, getSMNames } from '../redux/allFilterOptions/FilterOptionsAction'
+import { reconcileStatusMap } from '../utils/map'
 const items = 25
 
 const initialFilters = {
@@ -25,7 +26,7 @@ const initialFilters = {
   maxAmount: '',
   transactionFor: '',
   status: ['NOT-PENDING'],
-  // reconcileStatus: ['NOT-RECONCILED_WITH_MAJOR_REQUESTED', 'NOT-RECONCILIATION_REJECTED_REQUEST'],
+  reconcileStatus: [],
   approvalStatus: '',
   searchBy: 'family head',
   searchKey: ''
@@ -40,7 +41,8 @@ const filterConfig = {
   serviceManager: true,
   status: true,
   approvalStatus: true,
-  saveFilter: false
+  saveFilter: false,
+  reconcileStatus: true
 }
 
 const History = () => {
@@ -48,6 +50,7 @@ const History = () => {
   const [abortController, setAbortController] = useState(null)
   const { transactions, page, totalCount, totalAmount, status, error } = useSelector(state => state.allTransactions)
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
+  const reconcileStatusList = Object.keys(reconcileStatusMap);
   const dispatch = useDispatch()
 
   useEffect(() => {
@@ -136,6 +139,7 @@ const History = () => {
             smNameOptions={smNameList}
             statusOptions={statusList.filter(status => !['PENDING'].includes(status))}
             approvalStatusOptions={approvalStatusList}
+            reconcileStatusOptions={reconcileStatusList}
           />
         </div>
       </div>

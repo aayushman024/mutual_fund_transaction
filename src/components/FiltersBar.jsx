@@ -24,7 +24,7 @@ sortMap.set('Amount: high to low', 'amount-desc')
 
 const reverseSortMap = new Map([...sortMap].map(([key, value]) => [value, key]));
 
-function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, filterConfig, amcOptions, schemeOptions, rmNameOptions, smNameOptions, statusOptions, approvalStatusOptions, typeOptions, forOptions }) {
+function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, filterConfig, amcOptions, schemeOptions, rmNameOptions, smNameOptions, statusOptions, approvalStatusOptions, reconcileStatusOptions, typeOptions, forOptions }) {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [selectedMenuOption, setSelectedMenuOption] = useState('family head');
   const [isFilterListVisible, setIsFilterListVisible] = useState(false)
@@ -338,6 +338,13 @@ function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, fil
           updateSelectedValues={(item) => { handleFilterChange({ target: { name: 'status', value: item } }) }}
           list={statusOptions}
           defaultEmptyName='Status'
+        />}
+
+        {filterConfig.reconcileStatus && <MultiSelectMenu
+          selectedValues={filters.reconcileStatus}
+          updateSelectedValues={(item) => { handleFilterChange({ target: { name: 'reconcileStatus', value: item } }) }}
+          list={reconcileStatusOptions}
+          defaultEmptyName='Reconcile Status'
         />}
 
         {filterConfig.trxFor && <select
