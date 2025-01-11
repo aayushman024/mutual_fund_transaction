@@ -32,6 +32,7 @@ export const kycStatusColorMap = {
 }
 
 export const reconcileStatusMap = {
+  'N/A': 'NOT-EXIST',
   'RECONCILED': 'RECONCILED',
   'MINOR RECONCILED': 'RECONCILED_WITH_MINOR',
   'MAJOR RECONCILED REQUESTED': 'RECONCILED_WITH_MAJOR_REQUESTED',
