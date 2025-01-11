@@ -8,6 +8,7 @@ const initialFields = {
   transactionPreference: "",
   sipSwpStpDate: "",
   orderId: "",
+  note: ""
 }
 
 const UpdateMinorsModal = ({ isOpen, onClose, onSubmit, originalData }) => {
@@ -25,7 +26,8 @@ const UpdateMinorsModal = ({ isOpen, onClose, onSubmit, originalData }) => {
     setUpdatedFields((prev) => ({ ...prev, [fieldName]: value }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (e) => {
+    e.preventDefault();
     let updatedData = { status: 'minor_issues', ...updatedFields };
     onSubmit(updatedData); // Only pass updated fields
   };
@@ -39,7 +41,7 @@ const UpdateMinorsModal = ({ isOpen, onClose, onSubmit, originalData }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg w-full max-w-4xl p-8 shadow-xl overflow-y-auto max-h-[90vh]">
+      <form onSubmit={handleSubmit} className="bg-white rounded-lg w-full max-w-4xl p-8 shadow-xl overflow-y-auto max-h-[90vh]">
         <h2 className="text-2xl font-bold text-gray-800 mb-1">
           Fix Minor Issues
         </h2>
@@ -134,19 +136,37 @@ const UpdateMinorsModal = ({ isOpen, onClose, onSubmit, originalData }) => {
               placeholder="Enter Order ID"
             />
           </div>
+
+          {/* note */}
+          <div>
+            <label className="block text-gray-700 text-sm font-medium mb-1">
+              Note
+            </label>
+            <textarea
+              rows={2}
+              cols={4}
+              required
+              minLength={5}
+              maxLength={1000}
+              value={fields.note}
+              onChange={(e) => handleFieldChange("note", e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent"
+              placeholder="Add a note"
+            />
+          </div>
         </div>
 
         {/* Action Buttons */}
         <div className="flex justify-end mt-8 space-x-4">
           <button
             onClick={handleClose}
+            type="button"
             disabled={updateStatus === 'pending'}
             className="px-5 py-2 text-gray-700 border border-gray-300 rounded-lg disabled:text-gray-400 enabled:hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-300"
           >
             Cancel
           </button>
           <button
-            onClick={handleSubmit}
             disabled={updateStatus === 'pending'}
             className="px-5 py-2 w-28  bg-blue-500 text-white rounded-lg disabled:bg-blue-400 enabled:hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400"
           >
@@ -156,7 +176,7 @@ const UpdateMinorsModal = ({ isOpen, onClose, onSubmit, originalData }) => {
             }
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 };
