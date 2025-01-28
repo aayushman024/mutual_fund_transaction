@@ -30,3 +30,9 @@ export const approvalStatusList = [
   "Folio Creation Awaiting",
   "Onboarding Pending"
 ]
+
+export const reconcileStatusListForReco = [
+  'N/A',
+  'MAJOR RECONCILED REQUESTED',
+  'RECONCILIATION REJECTED REQUEST'
+]

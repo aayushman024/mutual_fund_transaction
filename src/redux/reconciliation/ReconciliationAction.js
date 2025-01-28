@@ -1,22 +1,9 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
+import { reconcileStatusMap } from "../../utils/map";
 
 export const getRecoTransactions = createAsyncThunk(
   'reconciliation/getTransactions',
   async ({ filters, page = 1, items = 10 }, { rejectWithValue }) => {
-    const {
-      minDate,
-      maxDate,
-      minAmount,
-      maxAmount,
-      schemeName,
-      amcName,
-      rmName,
-      type,
-      sort,
-      searchBy,
-      searchKey
-    } = filters;
-
     let query = new URLSearchParams();
 
     // Add pagination params
@@ -24,19 +11,17 @@ export const getRecoTransactions = createAsyncThunk(
     query.append('items', items);
 
     // Add sorting if provided
-    if (sort) query.append('sort', sort);
+    if (filters?.sort) query.append('sort', filters.sort);
 
-    // Add filters to the query string if provided
-    if (minAmount) query.append('minAmount', minAmount);
-    if (maxAmount) query.append('maxAmount', maxAmount);
-    if (schemeName) query.append('schemeName', schemeName);
-    if (amcName) query.append('amcName', amcName);
-    if (rmName) query.append('rmName', rmName);
-    if (type) query.append('type', type);
-    if (minDate) query.append('minDate', minDate);
-    if (maxDate) query.append('maxDate', maxDate);
-    if (searchBy) query.append('searchBy', searchBy)
-    if (searchKey) query.append('searchKey', searchKey)
+    for(const [key, value] of Object.entries(filters)) {
+      if(key === 'reconcileStatus' && value?.length) {
+        value.forEach(item => query.append(key, reconcileStatusMap[item]))
+      }
+      else if(Array.isArray(value) && key !== 'sort') {
+        value.forEach(item => query.append(key, item))
+      }
+      else if(value && key !== 'sort') {query.append(key, value)}
+    }
 
     try {
       const response = await fetch(

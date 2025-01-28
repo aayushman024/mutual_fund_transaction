@@ -17,6 +17,8 @@ import { hasPermission } from "../utils/permission";
 import UpdateMajorsModal from "../components/UpdateMojorsModal";
 import ConfirmDialogModal from "../components/ConfirmDialogModal";
 import { PiAnchorSimpleDuotone } from "react-icons/pi";
+import { reconcileStatusMap } from "../utils/map";
+import { reconcileStatusListForReco } from "../utils/lists";
 
 const itemsPerPage = 25; // Number of items to display per page
 
@@ -29,7 +31,8 @@ const initialFilters = {
   type: "",
   sort: "trxdate-desc", // Default sort order
   searchBy: 'family head',
-  searchKey: ''
+  searchKey: '',
+  reconcileStatus: [],
 };
 
 const filterConfig = {
@@ -41,7 +44,8 @@ const filterConfig = {
   serviceManager: false,
   status: false,
   approvalStatus: false,
-  saveFilter: false
+  saveFilter: false,
+  reconcileStatus: true
 }
 
 const Reco = () => {
@@ -51,6 +55,7 @@ const Reco = () => {
   const { role } = useSelector(state => state.user.userData?.role)
   const { transactions, status, error, totalCount, totalAmount, page, updateStatus, updateError } = useSelector((state) => state.reconciliation);
   const { amcList, typeList, schemesList, rmNameList, error: listError } = useSelector(state => state.allFilterOptions)
+  const reconcileStatusList = reconcileStatusListForReco;
   const dispatch = useDispatch();
   const totalPages = Math.ceil(totalCount / itemsPerPage);
 
@@ -256,6 +261,7 @@ const Reco = () => {
             typeOptions={typeList}
             amcOptions={amcList}
             schemeOptions={schemesList}
+            reconcileStatusOptions={reconcileStatusList}
           />
         </div>
       </div>
