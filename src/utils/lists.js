@@ -32,7 +32,6 @@ export const approvalStatusList = [
 ]
 
 export const reconcileStatusListForReco = [
-  'N/A',
   'MAJOR RECONCILED REQUESTED',
   'RECONCILIATION REJECTED REQUEST'
 ]

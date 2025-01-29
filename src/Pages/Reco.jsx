@@ -212,8 +212,8 @@ const Reco = () => {
     setIsOpenRejectModal(true);
   }
 
-  const confirmReject = () => {
-    performReconciliation(selectedRejectTrx.trxId, { status: 'rejected' }, selectedRejectTrx.fractionId || null)
+  const confirmReject = (note) => {
+    performReconciliation(selectedRejectTrx.trxId, { status: 'rejected', note }, selectedRejectTrx.fractionId || null)
   }
   const closeRejectConfirmModal = () => {
     setSelectedRejectTrx({});
@@ -584,6 +584,7 @@ const Reco = () => {
         transactionData={selectedRejectTrx}
         header="Reject Selected Transaction"
         actionType="danger"
+        config={{note: true}}
       />
 
       <Toaster />
