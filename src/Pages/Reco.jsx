@@ -19,6 +19,7 @@ import ConfirmDialogModal from "../components/ConfirmDialogModal";
 import { PiAnchorSimpleDuotone } from "react-icons/pi";
 import { reconcileStatusMap } from "../utils/map";
 import { reconcileStatusListForReco } from "../utils/lists";
+import ApprovalModal from "../components/ApprovalModal";
 
 const itemsPerPage = 25; // Number of items to display per page
 
@@ -69,6 +70,9 @@ const Reco = () => {
   const [selectedMatchedTrx, setSelectedMatchedTrx] = useState({});
   const [isOpenRejectModal, setIsOpenRejectModal] = useState(false);
   const [selectedRejectTrx, setSelectedRejectTrx] = useState({});
+
+  const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
+  const [selectedApproveTrx, setSelectedApproveTrx] = useState({});
 
   useEffect(() => {
     dispatch(getAllAmc())
@@ -221,9 +225,33 @@ const Reco = () => {
   }
   // REJECT handlers end ***
 
-  const handleApproveReconciliation = (trxId, status, fractionId) => {
-    dispatch(approveReconciliation({ trxId, fractionId, approve: 1, status }))
+  // APPROVE handlers start 
+  const openApproveModal = (item, fraction) => {
+    setSelectedApproveTrx({
+      trxId: item._id,
+      fractionId: fraction?._id || null,
+      panNumber: item.panNumber,
+      schemeName: item.schemeName,
+      amount: fraction?.fractionAmount || item.amount,
+      reconciliation: fraction?.reconciliation || item.reconciliation
+    })
+    setIsApprovalModalOpen(true)
   }
+
+  const closeApprovalModal = () => {
+    setIsApprovalModalOpen(false);
+    setSelectedApproveTrx({});
+  }
+
+  const confirmApproval = () => {
+    dispatch(approveReconciliation({ 
+      trxId: selectedApproveTrx.trxId, 
+      fractionId: selectedApproveTrx.fractionId, 
+      approve: 1, 
+      status: selectedApproveTrx.reconciliation?.reconcileStatus 
+    }))
+  }
+  // APPROVE handlers end ***
 
   const showLoading = (
     <tr>
@@ -386,9 +414,9 @@ const Reco = () => {
                           />}
                           {!hasFractions && <ApproveButton
                             role={role}
-                            trxId={item._id}
+                            item={item}
                             reconcileStatus={item.reconciliation?.reconcileStatus}
-                            handleApproveReconciliation={handleApproveReconciliation}
+                            openApproveModal={openApproveModal}
                           />}
                         </tr>
 
@@ -505,9 +533,9 @@ const Reco = () => {
                                             />
                                             <ApproveButton
                                               role={role}
-                                              trxId={item._id}
-                                              fractionId={fraction._id}
-                                              handleApproveReconciliation={handleApproveReconciliation}
+                                              item={item}
+                                              fraction={fraction}
+                                              openApproveModal={openApproveModal}
                                               reconcileStatus={fraction.reconciliation?.reconcileStatus}
                                             />
                                           </tr>
@@ -587,6 +615,16 @@ const Reco = () => {
         config={{note: true}}
       />
 
+      {/* confirm approval modal  */}
+      {hasPermission(role, 'approval', 'approve') && <ApprovalModal
+        isOpen={isApprovalModalOpen}
+        onClose={closeApprovalModal}
+        onConfirm={confirmApproval}
+        confirmBtnText={'Approve'}
+        transactionData={selectedApproveTrx}
+        header="Approval required"
+      />}
+
       <Toaster />
     </main>
   );
@@ -647,7 +685,7 @@ const ApproveColumn = ({ role }) => {
 }
 
 // approve button component for admins 
-const ApproveButton = ({ trxId, fractionId, reconcileStatus, role, handleApproveReconciliation }) => {
+const ApproveButton = ({ reconcileStatus, role, item, fraction, openApproveModal }) => {
 
   if (!hasPermission(role, 'approval', 'approve')) return null;
 
@@ -660,7 +698,7 @@ const ApproveButton = ({ trxId, fractionId, reconcileStatus, role, handleApprove
   return (
     <td >
       <button
-        onClick={() => handleApproveReconciliation(trxId, reconcileStatus, fractionId)}
+        onClick={() => openApproveModal(item, fraction)}
         disabled={!['RECONCILED_WITH_MAJOR_REQUESTED', 'RECONCILIATION_REJECTED_REQUEST'].includes(reconcileStatus)}
         className="text-sm text-green-800 w-28 border border-green-400 bg-green-200 rounded-3xl px-4 py-2 enabled:hover:bg-green-300 disabled:bg-green-50 disabled:text-green-300"
       >Approve
