@@ -32,6 +32,13 @@ jobs:
                const coredemo = require('@actions/core')
                return await coredemo.getIDToken()
            result-encoding: string
+      - name: Inject Environment Variables  # ✅ Injects environment variables before build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_SAVED_FILTER_LIMIT: ${{ vars.VITE_SAVED_FILTER_LIMIT }}
+        run: |
+          echo "VITE_API_URL=${VITE_API_URL}" >> $GITHUB_ENV
+          echo "VITE_SAVED_FILTER_LIMIT=${VITE_SAVED_FILTER_LIMIT}" >> $GITHUB_ENV
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
