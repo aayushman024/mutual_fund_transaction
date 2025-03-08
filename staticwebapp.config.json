@@ -1,0 +1,12 @@
+{
+  "routes": [
+    {
+      "route": "/login",
+      "serve": "/index.html"
+    },
+    {
+      "route": "/{*all}",
+      "serve": "/index.html"
+    }
+  ]
+}
