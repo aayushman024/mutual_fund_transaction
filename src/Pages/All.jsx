@@ -11,7 +11,7 @@ import Loader from '../components/Loader'
 import { FaSadTear } from 'react-icons/fa'
 import { getSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
 import { getAllAmc, getRMNames, getSMNames } from '../redux/allFilterOptions/FilterOptionsAction'
-const items = 25
+// const items = 25
 
 const initialFilters = {
   minDate: '',
@@ -49,6 +49,7 @@ const All = () => {
   const { transactions, page, totalCount, totalAmount, status, error } = useSelector(state => state.allTransactions)
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
   const {all} = useSelector(state => state.savedFilters)
+  const [items, setItems] = useState(25);
   const dispatch = useDispatch()
 
   const updateFilters = (value) => {
@@ -109,6 +110,42 @@ const All = () => {
     }
   }
 
+  // Handle data export function
+  const handleExport = () => {
+    // build query string from existing filters
+    const qs = new URLSearchParams();
+    qs.append('items', items.toString());
+    Object.entries(filters).forEach(([key, val]) => {
+      if (Array.isArray(val)) {
+        val.forEach(v => qs.append(key, v));
+      } else if (val != null && val !== '') {
+        qs.append(key, val);
+      }
+    });
+  
+    // hit your export endpoint
+    fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/export/filtered-transactions?${qs.toString()}`, {
+      method: 'GET'
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('Export failed');
+        // Grab filename from headers
+        const cd = res.headers.get('Content-Disposition') || '';
+        const m = cd.match(/filename="?([^"]+)"?/);
+        const filename = m?.[1] || `export.xlsx`;
+        return res.blob().then(blob => ({ blob, filename }));
+      })
+      .then(({ blob, filename }) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(err => console.error('Export error:', err));
+  };
+  
   const showLoading = <tr>
     <td
       className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
@@ -149,6 +186,15 @@ const All = () => {
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
           />
+          
+          <div className='flex justify-end mr-5'>
+            <button
+              className='px-2 py-1 mb-3 font-medium rounded-md border border-red-600 hover:bg-red-500 hover:text-white'
+              onClick={handleExport}
+            >
+              Export Data
+            </button>
+          </div>
         </div>
       </div>
 
@@ -290,6 +336,18 @@ const All = () => {
             disabled={totalCount <= (page * items)}
             className='px-4 py-1 rounded-md border flex gap-2 items-center text-gray-600 border-gray-200 focus:outline-2 focus:outline-blue-400 enabled:hover:bg-blue-50 enabled:hover:text-blue-700 enabled:hover:border-blue-200 disabled:text-gray-400'
           >Next<BsArrowRight /></button>
+
+        {/* Select Entries to Show */}
+          <select
+              value={items}
+              onChange={(e) => setItems(Number(e.target.value))}
+              className='ml-5 px-3 py-1 rounded-md border border-gray-200 text-gray-700 focus:outline-none'
+              title='Number of entries'
+            >
+              {[25, 50, 100, 200].map((count) => (
+                <option key={count} value={count}>{count} entries</option>
+              ))}
+            </select>
         </div>
 
       </section>
