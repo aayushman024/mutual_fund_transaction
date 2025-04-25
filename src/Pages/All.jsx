@@ -50,6 +50,7 @@ const All = () => {
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
   const {all} = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
+  const [exportLoading, setExportLoading] = useState(false);
   const dispatch = useDispatch()
 
   const updateFilters = (value) => {
@@ -112,6 +113,7 @@ const All = () => {
 
   // Handle data export function
   const handleExport = () => {
+    setExportLoading(true);
     // build query string from existing filters
     const qs = new URLSearchParams();
     qs.append('items', items.toString());
@@ -143,7 +145,8 @@ const All = () => {
         a.click();
         URL.revokeObjectURL(url);
       })
-      .catch(err => console.error('Export error:', err));
+      .catch(err => console.error('Export error:', err))
+      .finally(() => setExportLoading(false));
   };
   
   const showLoading = <tr>
@@ -197,6 +200,9 @@ const All = () => {
           </div>
         </div>
       </div>
+
+      {/* Export Loader screen */}
+      {exportLoading && <div className="fixed inset-0 bg-gray-600 bg-opacity-30 z-50 flex items-center justify-center text-black text-xl">Exporting...</div>}
 
       <section className='px-2 md:px-6 w-full'>
         <article className='border max-h-[60vh] bg-gray-50 rounded-md overflow-x-scroll w-full md:w-[calc(100vw-152px)] min-h-[75vh] relative custom-scrollbar'>
