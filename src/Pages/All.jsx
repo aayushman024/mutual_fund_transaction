@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Header from '../components/Header'
 import FiltersBar from '../components/FiltersBar'
 import { useDispatch, useSelector } from 'react-redux'
-import { getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
+import { getAllSMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { BsArrowRight } from "react-icons/bs";
 import toast, { Toaster } from 'react-hot-toast'
 import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
@@ -10,8 +10,7 @@ import { color } from '../Statuscolor/color'
 import Loader from '../components/Loader'
 import { FaSadTear } from 'react-icons/fa'
 import { getSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
-import { getAllAmc, getRMNames, getSMNames } from '../redux/allFilterOptions/FilterOptionsAction'
-// const items = 25
+import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
 
 const initialFilters = {
   minDate: '',
@@ -46,7 +45,7 @@ const filterConfig = {
 const All = () => {
   const [filters, setFilters] = useState(initialFilters)
   const [abortController, setAbortController] = useState(null)
-  const { transactions, page, totalCount, totalAmount, status, error } = useSelector(state => state.allTransactions)
+  const { transactions, page, totalCount, totalAmount, status, error, uniqueSMList } = useSelector(state => state.allTransactions)
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
   const {all} = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
@@ -65,11 +64,12 @@ const All = () => {
     dispatch(getSavedFilters())
     dispatch(getAllAmc())
     dispatch(getRMNames())
-    dispatch(getSMNames())
+    dispatch(getAllSMNames())
+    // dispatch(getSMNames())
   }, [])
 
   useEffect(() => {
-    if (all?.filters.length && all?.active >= 0) {
+    if (all?.filters.length && all?.active !== null && all?.active >= 0) {
       let params = new URLSearchParams(all.filters[all.active])
       let paramObj = {}
       for (const [key, value] of params.entries()) {
@@ -110,6 +110,15 @@ const All = () => {
       dispatch(getFilteredTransactions({ filters, items, page: page + 1 }))
     }
   }
+
+  // Create a SM set from transactions (ONLY FETCHES SM NAMES AS PER PAGES)
+  const SmNamesList = useMemo(() => {
+    const smSet = new Set();
+    uniqueSMList.forEach(t => {
+      if (t) smSet.add(t);
+    });
+    return ["", ...Array.from(smSet)];
+  }, [uniqueSMList]);
 
   // Handle data export function
   const handleExport = () => {
@@ -185,7 +194,7 @@ const All = () => {
             forOptions={transactionForList}
             typeOptions={typeList}
             rmNameOptions={rmNameList}
-            smNameOptions={smNameList}
+            smNameOptions={SmNamesList}
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
           />
