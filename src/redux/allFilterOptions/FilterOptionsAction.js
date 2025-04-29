@@ -82,7 +82,6 @@ export const fetchSMNamesFromZoho = createAsyncThunk('filterOptions/fetchSMNames
         throw new Error(resData.error || 'Failed to fetch Service Managers');
       }
       
-      // console.log("Fetched service managers list: ==> ", resData.data);
       return resData.data;
     } catch (error) {
       console.log('Error fetching service managers:', error.message);
