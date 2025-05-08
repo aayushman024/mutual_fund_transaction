@@ -35,3 +35,20 @@ export const getFilteredTransactions = createAsyncThunk('allTransactions/getFilt
     }
   }
 )
+
+export const getAllSMNames = createAsyncThunk('allTransactions/getAllSMNames',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/get-sm-names`);
+      const resData = await response.json();
+
+      if (!response.ok) {
+        throw new Error(resData.error || 'Internal server error while fetching SM names!');
+      }
+      
+      return resData.data;
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
