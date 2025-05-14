@@ -52,3 +52,20 @@ export const getAllSMNames = createAsyncThunk('allTransactions/getAllSMNames',
     }
   }
 );
+
+export const getAllRMNames = createAsyncThunk('allTransactions/getAllRMNames',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/get-rm-names`);
+      const resData = await response.json();
+
+      if (!response.ok) {
+        throw new Error(resData.error || 'Internal server error while fetching RM names!');
+      }
+      
+      return resData.data;
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);

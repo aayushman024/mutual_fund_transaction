@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit"
-import { getFilteredTransactions, getAllSMNames } from "./AllTransactionsAction"
+import { getFilteredTransactions, getAllSMNames, getAllRMNames } from "./AllTransactionsAction"
 
 const initialState = {
   transactions: [],

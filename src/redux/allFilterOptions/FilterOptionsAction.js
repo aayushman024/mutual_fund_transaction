@@ -89,3 +89,25 @@ export const fetchSMNamesFromZoho = createAsyncThunk('filterOptions/fetchSMNames
     }
   }
 );
+
+// Fetch RM Names from Zoho People
+export const fetchRMNamesFromZoho = createAsyncThunk('filterOptions/fetchRMNames',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/zoho/fetchRelationshipManager`, {
+        credentials: 'include',
+      });
+
+      const resData = await response.json();
+
+      if (!response.ok) {
+        throw new Error(resData.error || 'Failed to fetch Relationship Managers');
+      }
+      
+      return resData.data;
+    } catch (error) {
+      console.log('Error fetching relationship managers:', error.message);
+      return rejectWithValue(error.message);
+    }
+  }
+);
