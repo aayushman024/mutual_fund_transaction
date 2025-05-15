@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Header from '../components/Header'
 import FiltersBar from '../components/FiltersBar'
 import { useDispatch, useSelector } from 'react-redux'
-import { getAllSMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
+import { getAllSMNames, getCombinedRMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { BsArrowRight } from "react-icons/bs";
 import toast, { Toaster } from 'react-hot-toast'
 import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
@@ -10,7 +10,7 @@ import { color } from '../Statuscolor/color'
 import Loader from '../components/Loader'
 import { FaSadTear } from 'react-icons/fa'
 import { getSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
-import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
+import { getAllAmc } from '../redux/allFilterOptions/FilterOptionsAction'
 
 const initialFilters = {
   minDate: '',
@@ -45,8 +45,8 @@ const filterConfig = {
 const All = () => {
   const [filters, setFilters] = useState(initialFilters)
   const [abortController, setAbortController] = useState(null)
-  const { transactions, page, totalCount, totalAmount, status, error, uniqueSMList } = useSelector(state => state.allTransactions)
-  const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
+  const { transactions, page, totalCount, totalAmount, status, error, uniqueSMList, uniqueRMList } = useSelector(state => state.allTransactions)
+  const { amcList, typeList, schemesList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
   const {all} = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
   const [exportLoading, setExportLoading] = useState(false);
@@ -63,8 +63,9 @@ const All = () => {
   useEffect(() => {
     dispatch(getSavedFilters())
     dispatch(getAllAmc())
-    dispatch(getRMNames())
     dispatch(getAllSMNames())
+    dispatch(getCombinedRMNames())
+    // dispatch(getRMNames())
     // dispatch(getSMNames())
   }, [])
 
@@ -119,6 +120,15 @@ const All = () => {
     });
     return ["", ...Array.from(smSet)];
   }, [uniqueSMList]);
+  
+  // Create a RM set from txn and zoho people
+  const RmNamesList = useMemo(() => {
+    const rmSet = new Set();
+    uniqueRMList.forEach(t => {
+      if (t) rmSet.add(t);
+    });
+    return ["", ...Array.from(rmSet)];
+  }, [uniqueRMList]);
 
   // Handle data export function
   const handleExport = () => {
@@ -193,7 +203,7 @@ const All = () => {
             schemeOptions={schemesList}
             forOptions={transactionForList}
             typeOptions={typeList}
-            rmNameOptions={rmNameList}
+            rmNameOptions={RmNamesList}
             smNameOptions={SmNamesList}
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
