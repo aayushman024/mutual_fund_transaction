@@ -316,6 +316,7 @@ function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, fil
           onChange={handleFilterChange}
           className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.rmName ? 'text-gray-500' : 'text-blue-600'}`}
         >
+          <option value="" className="text-gray-500">RM Name</option>
           {rmNameOptions?.map(item => (
             <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "RM Name"}</option>
           ))}
