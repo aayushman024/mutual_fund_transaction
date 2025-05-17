@@ -7,13 +7,14 @@ import Loader from '../components/Loader';
 import { formatDate } from '../utils/formatDate';
 import Header from '../components/Header';
 import AssignSmModal from '../components/AssignSmModal';
-import { getSMNames } from '../redux/allFilterOptions/FilterOptionsAction';
+// import { getSMNames } from '../redux/allFilterOptions/FilterOptionsAction';
 import toast, { Toaster } from 'react-hot-toast';
 import { LuListTodo, LuUserCheck2 } from 'react-icons/lu';
 import { MdOutlineCheckBoxOutlineBlank } from 'react-icons/md';
 import { RiExpandUpDownFill } from 'react-icons/ri';
 import { resetAssignStatus, resetError } from '../redux/groupedTransaction/GroupedTrxSlice';
 import { FaSearch } from 'react-icons/fa';
+import { fetchSMNamesFromZoho } from '../redux/allFilterOptions/FilterOptionsAction';
 
 const Pending = () => {
     const [itemToUpdate, setItemToUpdate] = useState({ _id: null, familyHead: null, relationshipManager: null })
@@ -28,8 +29,8 @@ const Pending = () => {
     // const [openDropdown, setOpenDropdown] = useState({});
     const {
         smNameList,
-        error: fetchSmListError,
-        status: fetchSmListStatus
+        status: fetchSmListStatus,
+        error: fetchSmListError
     } = useSelector((state) => state.allFilterOptions)
     const navigate = useNavigate()
 
@@ -38,12 +39,17 @@ const Pending = () => {
     const canModifySm = ['operations senior', 'management', 'Administrator'].includes(role.toLowerCase())
     const canAssignSm = ['operations senior', 'operations', 'management', 'Administrator'].includes(role.toLowerCase())
 
+    // useEffect(() => {
+    //     dispatch(getSMNames())
+    //     if (!searchParams.has('tab')) {
+    //         setSearchParams({ 'tab': 'my' })
+    //     }
+    // }, [])
+
+    // Dispatch for SM Names API
     useEffect(() => {
-        dispatch(getSMNames())
-        if (!searchParams.has('tab')) {
-            setSearchParams({ 'tab': 'my' })
-        }
-    }, [])
+        dispatch(fetchSMNamesFromZoho())
+    }, [dispatch])
 
     useEffect(() => {
         dispatch(getGroupedTransactions({

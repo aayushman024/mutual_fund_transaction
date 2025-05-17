@@ -1,7 +1,16 @@
 import { useEffect, useLayoutEffect, useState } from "react"
 import { BiLoaderAlt } from "react-icons/bi"
 
-function AssignSmModal({ isOpen, title, handleCancel, handleProceed, smNameList, itemToUpdate, status, error }) {
+function AssignSmModal({
+  isOpen,
+  title,
+  handleCancel,
+  handleProceed,
+  smNameList,
+  itemToUpdate,
+  status,
+  error
+}) {
   const [serviceManager, setServiceManager] = useState('')
 
   useLayoutEffect(() => {
