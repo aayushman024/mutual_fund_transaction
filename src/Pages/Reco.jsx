@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Header from "../components/Header";
 import FiltersBar from "../components/FiltersBar";
 import { formatDateDDShortMonthNameYY } from "../utils/formatDate";
@@ -20,6 +20,7 @@ import { PiAnchorSimpleDuotone } from "react-icons/pi";
 import { reconcileStatusMap } from "../utils/map";
 import { reconcileStatusListForReco } from "../utils/lists";
 import ApprovalModal from "../components/ApprovalModal";
+import { getCombinedRMNames } from "../redux/allTransactions/AllTransactionsAction";
 
 const itemsPerPage = 25; // Number of items to display per page
 
@@ -56,6 +57,7 @@ const Reco = () => {
   const { role } = useSelector(state => state.user.userData?.role)
   const { transactions, status, error, totalCount, totalAmount, page, updateStatus, updateError } = useSelector((state) => state.reconciliation);
   const { amcList, typeList, schemesList, rmNameList, error: listError } = useSelector(state => state.allFilterOptions)
+  const { uniqueRMList } = useSelector(state => state.allTransactions)
   const reconcileStatusList = reconcileStatusListForReco;
   const dispatch = useDispatch();
   const totalPages = Math.ceil(totalCount / itemsPerPage);
@@ -76,8 +78,18 @@ const Reco = () => {
 
   useEffect(() => {
     dispatch(getAllAmc())
-    dispatch(getRMNames())
+    dispatch(getCombinedRMNames())
+    // dispatch(getRMNames())
   }, [])
+
+  // Create a RM set from txn and zoho people
+  const RmNamesList = useMemo(() => {
+    const rmSet = new Set();
+    uniqueRMList.forEach(t => {
+      if (t) rmSet.add(t);
+    });
+    return ["", ...Array.from(rmSet)];
+  }, [uniqueRMList]);
 
   const updateFilters = (value) => {
     setFilters(value);
@@ -285,7 +297,7 @@ const Reco = () => {
             filterConfig={filterConfig}
             results={totalCount}
             aum={totalAmount}
-            rmNameOptions={rmNameList}
+            rmNameOptions={uniqueRMList}
             typeOptions={typeList}
             amcOptions={amcList}
             schemeOptions={schemesList}

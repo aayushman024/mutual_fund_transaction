@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit"
-import { getFilteredTransactions, getAllSMNames } from "./AllTransactionsAction"
+import { getFilteredTransactions, getAllSMNames, getCombinedRMNames } from "./AllTransactionsAction"
 
 const initialState = {
   transactions: [],
@@ -7,6 +7,7 @@ const initialState = {
   totalCount: 0,
   totalAmount: 0,
   uniqueSMList: [],
+  uniqueRMList: [],
   status: 'idle', // pending | failed | completed
   error: null
 }
@@ -45,6 +46,19 @@ const allTransactionsSlice = createSlice({
         state.status = 'completed'
         state.uniqueSMList = action.payload
       })
+      // Handle combinedRMNames
+      .addCase(getCombinedRMNames.pending, (state) => {
+        state.status = 'pending';
+        state.error = null;
+      })
+      .addCase(getCombinedRMNames.rejected, (state, action) => {
+        state.status = 'failed';
+        state.error = action.payload;
+      })
+      .addCase(getCombinedRMNames.fulfilled, (state, action) => {
+        state.status = 'completed';
+        state.uniqueRMList = action.payload;
+      });
   }
 })
 

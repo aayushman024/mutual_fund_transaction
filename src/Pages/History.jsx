@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Header from '../components/Header'
 import FiltersBar from '../components/FiltersBar'
 import toast, { Toaster } from 'react-hot-toast'
@@ -7,7 +7,7 @@ import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
 import { FaSadTear } from 'react-icons/fa'
 import Loader from '../components/Loader'
 import { useDispatch, useSelector } from 'react-redux'
-import { getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
+import { getCombinedRMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { color } from '../Statuscolor/color'
 import { getAllAmc, getRMNames, getSMNames } from '../redux/allFilterOptions/FilterOptionsAction'
 import { reconcileStatusMap } from '../utils/map'
@@ -48,7 +48,7 @@ const filterConfig = {
 const History = () => {
   const [filters, setFilters] = useState(initialFilters)
   const [abortController, setAbortController] = useState(null)
-  const { transactions, page, totalCount, totalAmount, status, error } = useSelector(state => state.allTransactions)
+  const { transactions, page, totalCount, totalAmount, status, error, uniqueRMList } = useSelector(state => state.allTransactions)
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
   const reconcileStatusList = Object.keys(reconcileStatusMap);
   const dispatch = useDispatch()
@@ -56,8 +56,9 @@ const History = () => {
   useEffect(() => {
     // dispatch(getSavedFilters())
     dispatch(getAllAmc())
-    dispatch(getRMNames())
+    // dispatch(getRMNames())
     dispatch(getSMNames())
+    dispatch(getCombinedRMNames())
   }, [])
 
   const updateFilters = (value) => {
@@ -67,6 +68,15 @@ const History = () => {
   const clearAllFilters = () => {
     setFilters(initialFilters)
   }
+
+  // Create a RM set from txn and zoho people
+  const RmNamesList = useMemo(() => {
+    const rmSet = new Set();
+    uniqueRMList.forEach(t => {
+      if (t) rmSet.add(t);
+    });
+    return ["", ...Array.from(rmSet)];
+  }, [uniqueRMList]);
 
   useEffect(() => {
     if (abortController) {
@@ -135,7 +145,7 @@ const History = () => {
             schemeOptions={schemesList}
             forOptions={transactionForList}
             typeOptions={typeList}
-            rmNameOptions={rmNameList}
+            rmNameOptions={uniqueRMList}
             smNameOptions={smNameList}
             statusOptions={statusList.filter(status => !['PENDING'].includes(status))}
             approvalStatusOptions={approvalStatusList}
