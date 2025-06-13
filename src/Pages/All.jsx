@@ -17,7 +17,7 @@ const initialFilters = {
   maxDate: '',
   amcName: '',
   schemeName: '',
-  rmName: '',
+  rmName: [],
   smName: '',
   type: '',
   sort: 'trxdate-desc',
@@ -193,7 +193,7 @@ const All = () => {
             schemeOptions={schemesList}
             forOptions={transactionForList}
             typeOptions={typeList}
-            rmNameOptions={rmNameList}
+            rmNameOptions={rmNameList.filter(name => name?.trim())}
             smNameOptions={SmNamesList}
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}

@@ -309,17 +309,13 @@ function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, fil
           defaultEmptyName='Scheme Name'
         />
 
-        {filterConfig.relationshipManager && <select
-          name="rmName"
-          id="rm-name"
-          value={filters.rmName}
-          onChange={handleFilterChange}
-          className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.rmName ? 'text-gray-500' : 'text-blue-600'}`}
-        >
-          {rmNameOptions?.map(item => (
-            <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "RM Name"}</option>
-          ))}
-        </select>}
+        {filterConfig.relationshipManager && <MultiSelectMenu
+  selectedValues={filters.rmName}
+  updateSelectedValues={(item) => handleFilterChange({ target: { name: 'rmName', value: item } })}
+  list={rmNameOptions}
+  defaultEmptyName='RM Name'
+/>}
+
 
         {filterConfig.serviceManager && <select
           name="smName"
