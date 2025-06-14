@@ -90,9 +90,9 @@ function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, fil
     }
     let filterSearchParams = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {
-      if(['searchBy', 'searchKey'].includes(key)) 
+      if (['searchBy', 'searchKey'].includes(key))
         continue
-      if (Array.isArray(value)? value.length : value) {
+      if (Array.isArray(value) ? value.length : value) {
         filterSearchParams.append(key, value)
       }
     }
@@ -309,18 +309,13 @@ function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, fil
           defaultEmptyName='Scheme Name'
         />
 
-        {filterConfig.relationshipManager && <select
-          name="rmName"
-          id="rm-name"
-          value={filters.rmName}
-          onChange={handleFilterChange}
-          className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.rmName ? 'text-gray-500' : 'text-blue-600'}`}
-        >
-          <option value="" className="text-gray-500">RM Name</option>
-          {rmNameOptions?.map(item => (
-            <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "RM Name"}</option>
-          ))}
-        </select>}
+        {filterConfig.relationshipManager && <MultiSelectMenu
+          selectedValues={filters.rmName}
+          updateSelectedValues={(item) => handleFilterChange({ target: { name: 'rmName', value: item } })}
+          list={rmNameOptions}
+          defaultEmptyName='RM Name'
+        />}
+
 
         {filterConfig.serviceManager && <select
           name="smName"
