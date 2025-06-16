@@ -28,7 +28,7 @@ const initialFilters = {
   maxAmount: "",
   schemeName: "",
   amcName: "",
-  rmName: "",
+  rmName: [],
   type: "",
   sort: "trxdate-desc", // Default sort order
   searchBy: 'family head',
@@ -285,7 +285,7 @@ const Reco = () => {
             filterConfig={filterConfig}
             results={totalCount}
             aum={totalAmount}
-            rmNameOptions={rmNameList}
+            rmNameOptions={rmNameList.filter(name => name?.trim())}
             typeOptions={typeList}
             amcOptions={amcList}
             schemeOptions={schemesList}

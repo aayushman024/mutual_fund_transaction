@@ -18,7 +18,7 @@ const initialFilters = {
   maxDate: '',
   amcName: '',
   schemeName: '',
-  rmName: '',
+  rmName: [],
   smName: '',
   type: '',
   sort: 'trxdate-desc',
@@ -135,7 +135,7 @@ const History = () => {
             schemeOptions={schemesList}
             forOptions={transactionForList}
             typeOptions={typeList}
-            rmNameOptions={rmNameList}
+            rmNameOptions={rmNameList.filter(name => name?.trim())}
             smNameOptions={smNameList}
             statusOptions={statusList.filter(status => !['PENDING'].includes(status))}
             approvalStatusOptions={approvalStatusList}
