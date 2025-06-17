@@ -9,7 +9,8 @@ import Loader from '../components/Loader'
 import { useDispatch, useSelector } from 'react-redux'
 import { getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { color } from '../Statuscolor/color'
-import { getAllAmc, getRMNames, getSMNames } from '../redux/allFilterOptions/FilterOptionsAction'
+import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
+import { getAllSMNames } from '../redux/allTransactions/AllTransactionsAction'
 import { reconcileStatusMap } from '../utils/map'
 const items = 25
 
@@ -50,15 +51,16 @@ const History = () => {
   const [abortController, setAbortController] = useState(null)
   const { transactions, page, totalCount, totalAmount, status, error } = useSelector(state => state.allTransactions)
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
+  const { uniqueSMList } = useSelector(state => state.allTransactions)
   const reconcileStatusList = Object.keys(reconcileStatusMap);
   const dispatch = useDispatch()
 
   useEffect(() => {
-    // dispatch(getSavedFilters())
-    dispatch(getAllAmc())
-    dispatch(getRMNames())
-    dispatch(getSMNames())
-  }, [])
+  dispatch(getAllAmc())
+  dispatch(getRMNames())
+  dispatch(getAllSMNames())
+}, [])
+
 
   const updateFilters = (value) => {
     setFilters(value)
@@ -136,7 +138,7 @@ const History = () => {
             forOptions={transactionForList}
             typeOptions={typeList}
             rmNameOptions={rmNameList.filter(name => name?.trim())}
-            smNameOptions={smNameList}
+            smNameOptions={["", ...uniqueSMList.filter(name => name && name.trim().toLowerCase() !== 'sm name')]}
             statusOptions={statusList.filter(status => !['PENDING'].includes(status))}
             approvalStatusOptions={approvalStatusList}
             reconcileStatusOptions={reconcileStatusList}
