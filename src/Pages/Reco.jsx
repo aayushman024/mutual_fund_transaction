@@ -53,7 +53,7 @@ const Reco = () => {
   const [filters, setFilters] = useState(initialFilters);
   const [openDropdown, setOpenDropdown] = useState({});
 
-  const { role } = useSelector(state => state.user.userData?.role)
+  const { userData } = useSelector(state => state.user);
   const { transactions, status, error, totalCount, totalAmount, page, updateStatus, updateError } = useSelector((state) => state.reconciliation);
   const { amcList, typeList, schemesList, rmNameList, error: listError } = useSelector(state => state.allFilterOptions)
   const reconcileStatusList = reconcileStatusListForReco;
@@ -328,7 +328,7 @@ const Reco = () => {
                 <th className="text-sm">Order Platform</th>
                 <th className="text-sm">Cheque No.</th>
                 <th style={{ textAlign: 'center' }} className="text-sm">Actions/Status</th>
-                <ApproveColumn role={role} />
+                <ApproveColumn user={userData} />
               </tr>
             </thead>
 
@@ -405,7 +405,7 @@ const Reco = () => {
                           <td>{item.chequeNumber}</td>
                           {!hasFractions && <ReconcileButtonGroup
                             item={item}
-                            role={role}
+                            user={userData}
                             reconcileStatus={reconcileStatus}
                             openMinorEditModal={openMinorEditModal}
                             openMajorEditModal={openMajorEditModal}
@@ -413,7 +413,7 @@ const Reco = () => {
                             openRejectModal={openRejectModal}
                           />}
                           {!hasFractions && <ApproveButton
-                            role={role}
+                            user={userData}
                             item={item}
                             reconcileStatus={item.reconciliation?.reconcileStatus}
                             openApproveModal={openApproveModal}
@@ -456,7 +456,7 @@ const Reco = () => {
                                       <th className="text-sm w-24">Order Platform</th>
                                       <th className="text-sm w-24">Cheque No.</th>
                                       <th style={{ textAlign: 'center' }} className="text-sm">Actions/Status</th>
-                                      <ApproveColumn role={role} />
+                                      <ApproveColumn user={userData} />
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -524,7 +524,7 @@ const Reco = () => {
                                             <ReconcileButtonGroup
                                               item={item}
                                               fraction={fraction}
-                                              role={role}
+                                              user={userData}
                                               reconcileStatus={fractionReconcileStatus}
                                               openMinorEditModal={openMinorEditModal}
                                               openMajorEditModal={openMajorEditModal}
@@ -532,7 +532,7 @@ const Reco = () => {
                                               openRejectModal={openRejectModal}
                                             />
                                             <ApproveButton
-                                              role={role}
+                                              user={userData}
                                               item={item}
                                               fraction={fraction}
                                               openApproveModal={openApproveModal}
@@ -616,7 +616,7 @@ const Reco = () => {
       />
 
       {/* confirm approval modal  */}
-      {hasPermission(role, 'approval', 'approve') && <ApprovalModal
+      {hasPermission(userData.permissions , 'reconcile_approval_approve') && <ApprovalModal
         isOpen={isApprovalModalOpen}
         onClose={closeApprovalModal}
         onConfirm={confirmApproval}
@@ -634,14 +634,14 @@ export default Reco;
 
 
 // reconcile actions button group component
-const ReconcileButtonGroup = ({ item, fraction, role, reconcileStatus, openMinorEditModal, openMajorEditModal, openMatchedModal, openRejectModal }) => {
+const ReconcileButtonGroup = ({ item, fraction, user, reconcileStatus, openMinorEditModal, openMajorEditModal, openMatchedModal, openRejectModal }) => {
   return (
     <td style={{ textAlign: 'center' }}>
       {!(fraction?.reconciliation?.reconcileStatus || item.reconciliation?.reconcileStatus) ? <div className="flex gap-2">
         {/* matched button  */}
         <button
           onClick={() => openMatchedModal(item, fraction)}
-          disabled={!hasPermission(role, 'reconcile', 'matched')}
+          disabled={!hasPermission(user.permissions, 'reconcile_matched')}
           className='w-28 border border-blue-300 bg-blue-100 rounded-3xl px-4 py-2 text-sm text-blue-800 enabled:hover:bg-blue-200 disabled:bg-blue-50 disabled:text-blue-300'
         >Matched
         </button>
@@ -649,7 +649,7 @@ const ReconcileButtonGroup = ({ item, fraction, role, reconcileStatus, openMinor
         {/* minor edit button */}
         <button
           onClick={() => openMinorEditModal(item, fraction)}
-          disabled={!hasPermission(role, 'reconcile', 'minor_issues')}
+          disabled={!hasPermission(user.permissions, 'reconcile_minor_issues')}
           className='text-nowrap border border-blue-300 rounded-3xl px-4 py-2 text-sm text-blue-800 enabled:hover:bg-blue-200 disabled:text-blue-300'
         >Minor Issues
         </button>
@@ -657,7 +657,7 @@ const ReconcileButtonGroup = ({ item, fraction, role, reconcileStatus, openMinor
         {/* major edit button */}
         <button
           onClick={() => openMajorEditModal(item, fraction)}
-          disabled={!hasPermission(role, 'reconcile', 'major_issues')}
+          disabled={!hasPermission(user.permissions, 'reconcile_major_issues')}
           className="text-nowrap rounded-3xl px-4 py-2 text-sm text-blue-800 disabled:text-blue-300 enabled:hover:underline"
         >Major Issues
         </button>
@@ -665,7 +665,7 @@ const ReconcileButtonGroup = ({ item, fraction, role, reconcileStatus, openMinor
         {/* reject button  */}
         <button
           onClick={() => openRejectModal(item, fraction)}
-          disabled={!hasPermission(role, 'reconcile', 'reject')}
+          disabled={!hasPermission(user.permissions, 'reconcile_reject')}
           className="rounded-3xl px-4 py-2 text-sm text-red-600 disabled:text-red-300 enabled:hover:underline"
         >Reject
         </button>
@@ -677,17 +677,17 @@ const ReconcileButtonGroup = ({ item, fraction, role, reconcileStatus, openMinor
 }
 
 // approve column component for Admins 
-const ApproveColumn = ({ role }) => {
+const ApproveColumn = ({ user }) => {
 
-  if (!hasPermission(role, 'approval', 'approve')) return null;
+  if (!hasPermission(user.permissions, 'reconcile_approval_approve')) return null;
 
   return (<th className="text-sm">Approval</th>)
 }
 
 // approve button component for admins 
-const ApproveButton = ({ reconcileStatus, role, item, fraction, openApproveModal }) => {
+const ApproveButton = ({ reconcileStatus, user, item, fraction, openApproveModal }) => {
 
-  if (!hasPermission(role, 'approval', 'approve')) return null;
+  if (!hasPermission(user.permissions, 'reconcile_approval_approve')) return null;
 
   if (['RECONCILED_WITH_MAJOR', 'RECONCILIATION_REJECTED'].includes(reconcileStatus)) {
     return (<td>

@@ -4,6 +4,7 @@ import FiltersBar from '../components/FiltersBar'
 import { useDispatch, useSelector } from 'react-redux'
 import { getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { BsArrowRight } from "react-icons/bs";
+import { FaDownload } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast'
 import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
 import { color } from '../Statuscolor/color'
@@ -51,6 +52,7 @@ const All = () => {
   const {all} = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
   const dispatch = useDispatch()
+  const { permissions } = useSelector((state) => state.user.userData || {});
 
   const updateFilters = (value) => {
     setFilters(value)
@@ -113,7 +115,7 @@ const All = () => {
   // Handle data export function
   const handleExport = () => {
     // build query string from existing filters
-    const qs = new URLSearchParams();
+  const qs = new URLSearchParams();
     qs.append('items', items.toString());
     Object.entries(filters).forEach(([key, val]) => {
       if (Array.isArray(val)) {
@@ -125,10 +127,16 @@ const All = () => {
   
     // hit your export endpoint
     fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/export/filtered-transactions?${qs.toString()}`, {
-      method: 'GET'
-    })
-      .then(res => {
-        if (!res.ok) throw new Error('Export failed');
+      method: 'GET',
+    credentials: 'include', // ensure session is sent
+  })
+    .then(async res => {
+      if (!res.ok) {
+        // Try to read JSON body
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Export failed');
+      }
+
         // Grab filename from headers
         const cd = res.headers.get('Content-Disposition') || '';
         const m = cd.match(/filename="?([^"]+)"?/);
@@ -142,9 +150,14 @@ const All = () => {
         a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
-      })
-      .catch(err => console.error('Export error:', err));
-  };
+      toast.success('Export successful!', { autoClose: 4000 });
+    })
+    .catch(err => {
+      console.error('Export error:', err);
+      toast.error(err.message, { autoClose: 4000 }); // Now this will show your detailed message
+    });
+};
+
   
   const showLoading = <tr>
     <td
@@ -186,15 +199,17 @@ const All = () => {
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
           />
-          
-          <div className='flex justify-end mr-5'>
+          {permissions?.includes("export_all_transactions_data") && (
+           <div className='flex justify-end mr-5'>
             <button
-              className='px-2 py-1 mb-3 font-medium rounded-md border border-red-600 hover:bg-red-500 hover:text-white'
+              className='flex items-center gap-2 px-2 py-1 mb-3 font-medium rounded-md border hover:border-blue-600 hover:bg-blue-500 hover:text-white'
               onClick={handleExport}
             >
-              Export Data
+              <FaDownload /> 
+               Export Data
             </button>
           </div>
+          )}
         </div>
       </div>
 

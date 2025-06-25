@@ -2,10 +2,10 @@ import React, { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom';
 import { setLoading, setLoggedIn, setUser } from '../redux/auth/userSlice';
-const PERMISSION_NAME = 'Operations Dashboard' 
+const PERMISSION_NAME = 'Operations Dashboard'
 
-function Protected({children}) {
-  const {isLoggedIn, isLoading} = useSelector(state => state.user);
+function Protected({ children }) {
+  const { isLoggedIn, isLoading } = useSelector(state => state.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -22,15 +22,15 @@ function Protected({children}) {
 
         if (!data.loggedIn) {
           navigate('/login', { replace: true }); // navigate if not logged in
-        } 
-        else if (!data.user?.role?.permissions.includes(PERMISSION_NAME)) {
-          navigate('/login?error=permissionDenied', {replace: true})
+        }
+        else if (!data.user?.permissions.includes(PERMISSION_NAME)) {
+          navigate('/login?error=permissionDenied', { replace: true })
         }
         dispatch(setLoggedIn(data.loggedIn));
         dispatch(setUser(data.user));
       } catch (error) {
         console.error("Error Checking session", error);
-        navigate('/login?error=InternalServerError', {replace: true})
+        navigate('/login?error=InternalServerError', { replace: true })
       } finally {
         dispatch(setLoading(false));
       }
