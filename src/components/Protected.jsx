@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom';
 import { setLoading, setLoggedIn, setUser } from '../redux/auth/userSlice';
-const PERMISSION_NAME = 'Operations Dashboard'
+const PERMISSION_NAME = 'operations_dashboard'
 
 function Protected({ children }) {
   const { isLoggedIn, isLoading } = useSelector(state => state.user);

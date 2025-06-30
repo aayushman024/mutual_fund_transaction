@@ -4,11 +4,11 @@ import { addSavedFilters, getSavedFilters } from "./SavedFiltersAction"
 const initialState = {
   all: {
     filters: [],
-    active: -1
+    active: null    // Put 'active: null' to initialize transactions data w/o any filters applied
   },
   reco: {
     filters: [],
-    active: -1
+    active: null
   },
   getStatus: 'idle', // pending | failed | completed
   addStatus: 'idle', // pending | failed | completed
@@ -41,7 +41,7 @@ const savedFiltersSlice = createSlice({
       state.getStatus = 'completed'
       const {allTrxFilters, reconciliationFilters} = action.payload
       state.all.filters = allTrxFilters.values
-      state.all.active = allTrxFilters.activeIdx
+      state.all.active = null
       state.reco.filters = reconciliationFilters.values
       state.reco.active = reconciliationFilters.activeIdx
     })

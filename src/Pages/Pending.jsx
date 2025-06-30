@@ -7,13 +7,14 @@ import Loader from '../components/Loader';
 import { formatDate } from '../utils/formatDate';
 import Header from '../components/Header';
 import AssignSmModal from '../components/AssignSmModal';
-import { getSMNames } from '../redux/allFilterOptions/FilterOptionsAction';
+// import { getSMNames } from '../redux/allFilterOptions/FilterOptionsAction';
 import toast, { Toaster } from 'react-hot-toast';
 import { LuListTodo, LuUserCheck2 } from 'react-icons/lu';
 import { MdOutlineCheckBoxOutlineBlank } from 'react-icons/md';
 import { RiExpandUpDownFill } from 'react-icons/ri';
 import { resetAssignStatus, resetError } from '../redux/groupedTransaction/GroupedTrxSlice';
 import { FaSearch } from 'react-icons/fa';
+import { fetchSMNamesFromZoho } from '../redux/allFilterOptions/FilterOptionsAction';
 
 const Pending = () => {
     const [itemToUpdate, setItemToUpdate] = useState({ _id: null, familyHead: null, relationshipManager: null })
@@ -28,22 +29,29 @@ const Pending = () => {
     // const [openDropdown, setOpenDropdown] = useState({});
     const {
         smNameList,
-        error: fetchSmListError,
-        status: fetchSmListStatus
+        status: fetchSmListStatus,
+        error: fetchSmListError
     } = useSelector((state) => state.allFilterOptions)
     const navigate = useNavigate()
 
-    const { role } = useSelector(state => state.user.userData?.role)
-    // Permissions 
-    const canModifySm = ['operations senior', 'management', 'Administrator'].includes(role.toLowerCase())
-    const canAssignSm = ['operations senior', 'operations', 'management', 'Administrator'].includes(role.toLowerCase())
+    const { permissions = [] } = useSelector(state => state.user.userData);
 
+    // permission keys
+    const canModifySm = permissions.includes('modify_service_manager');
+    const canAssignSm = permissions.includes('assign_service_manager');
+
+
+    // useEffect(() => {
+    //     dispatch(getSMNames())
+    //     if (!searchParams.has('tab')) {
+    //         setSearchParams({ 'tab': 'my' })
+    //     }
+    // }, [])
+
+    // Dispatch for SM Names API
     useEffect(() => {
-        dispatch(getSMNames())
-        if (!searchParams.has('tab')) {
-            setSearchParams({ 'tab': 'my' })
-        }
-    }, [])
+        dispatch(fetchSMNamesFromZoho())
+    }, [dispatch])
 
     useEffect(() => {
         dispatch(getGroupedTransactions({
@@ -134,75 +142,117 @@ const Pending = () => {
             style: {
                 fontSize: "0.9rem",
                 paddingBlock: "0.5rem"
+                
             }
         }
+
+        
     }
     const columns = [
-        {
-            name: "S No.",
-            selector: (row, index) => <div>{index + 1}</div>,
-            center: "true",
-            maxWidth: '20px'
-        },
-        {
-            name: <div className='text-start'>Family Head</div>,
-            selector: row => <span title={row.familyHead}>{trimTo16letters(row.familyHead)}</span>,
-            center: "false",
-
-        },
-        {
-            name: <div className='text-start'>RM Name</div>,
-            selector: row => <span title={row.relationshipManager}>{trimTo16letters(row.relationshipManager)}</span>,
-            center: "false",
-
-        },
-        {
-            name: <div>Count</div>,
-            selector: row => row.count,
-            center: "true",
-            minWidth: "100px",
-
-        },
-        {
-            name: <div className=' text-center'>Pending Transactions</div>,
-            selector: row => <div className=' flex flex-col items-center gap-2'>
-                <div className='  flex gap-1 justify-center overflow-auto'>
-                    <p className=' bg-[#f0f8f0] text-green-700 rounded-md p-2 font-semibold text-xs'>{row.totalPending}&nbsp;TC</p>
-                    <p className=' bg-[#EFF3FE] text-[#3C32E1] rounded-md p-2 font-semibold text-xs'>{row.sysPending}&nbsp;S</p>
-                    <p className=' bg-[#FEFBE8] text-[#F29800] rounded-md p-2 font-semibold text-xs'>{row.purchRedempPending}&nbsp;PR</p>
-                    <p className=' bg-[#FDF1F1] text-[#F53D59] rounded-md p-2 font-semibold text-xs'>{row.switchPending}&nbsp;SW</p>
+    {
+        name: "S No.",
+        cell: (row, index) => (
+            <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                {index + 1}
+            </div>
+        ),
+        center: true,
+        maxWidth: '20px'
+    },
+    {
+        name: "Family Head",
+        cell: (row) => (
+            <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }} title={row.familyHead}>
+                {trimTo16letters(row.familyHead)}
+            </div>
+        ),
+        center: false
+    },
+    {
+        name: "RM Name",
+        cell: (row) => (
+            <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }} title={row.relationshipManager}>
+                {trimTo16letters(row.relationshipManager)}
+            </div>
+        ),
+        center: false
+    },
+    {
+        name: "Count",
+        cell: (row) => (
+            <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                {row.count}
+            </div>
+        ),
+        center: true,
+        minWidth: "100px"
+    },
+    {
+        name: "Pending Transactions",
+        cell: (row) => (
+            <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }} className='flex flex-col items-center gap-2'>
+                <div className='flex gap-1 justify-center overflow-auto'>
+                    <p className='bg-[#f0f8f0] text-green-700 rounded-md p-2 font-semibold text-xs'>{row.totalPending} TC</p>
+                    <p className='bg-[#EFF3FE] text-[#3C32E1] rounded-md p-2 font-semibold text-xs'>{row.sysPending} S</p>
+                    <p className='bg-[#FEFBE8] text-[#F29800] rounded-md p-2 font-semibold text-xs'>{row.purchRedempPending} PR</p>
+                    <p className='bg-[#FDF1F1] text-[#F53D59] rounded-md p-2 font-semibold text-xs'>{row.switchPending} SW</p>
                 </div>
-            </div>,
-            center: "true",
-            minWidth: "208px",
-        },
-        {
-            name: <div>SM Name</div>,
-            selector: (row, index) => <div>{
-                row.serviceManager ?
-                    canModifySm ? <div role='button' className='rounded-md border flex items-center py-[2px] hover:border-blue-300 hover:text-blue-600' onClick={() => handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager, row.serviceManager)}>
+            </div>
+        ),
+        center: true,
+        minWidth: "208px"
+    },
+    {
+        name: "SM Name",
+        cell: (row, index) => (
+            row.serviceManager ? (
+                canModifySm ? (
+                    <div
+                        role='button'
+                        className='rounded-md border flex items-center py-[2px] hover:border-blue-300 hover:text-blue-600'
+                        onClick={(e) => {
+                            e.stopPropagation(); // Prevent row click
+                            handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager, row.serviceManager);
+                        }}
+                    >
                         <span className='px-1'>{trimTo16letters(row.serviceManager)}</span>
                         <RiExpandUpDownFill className='text-xl px-1' />
-                    </div> :
-                        <div title={row.serviceManager}>{trimTo16letters(row.serviceManager)}</div>
-                    : <button
-                        disabled={!canAssignSm}
-                        className='rounded-md px-3 py-1 text-sm border enabled:hover:border-blue-700 enabled:hover:bg-blue-600 disabled:bg-blue-300 bg-blue-500 text-gray-50'
-                        onClick={() => handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager)}
-                    >Assign SM
-                    </button>
-            }</div>,
-            center: "true",
-            minWidth: '200px'
-        },
-        {
-            name: <div className='text-center'>Execution date</div>,
-            selector: row => formatDate(row.createdAt),
-            minWidth: "180px",
-            center: 'true',
-            sortable: true
-        }
-    ]
+                    </div>
+                ) : (
+                    <div style={{ cursor: 'pointer' }} onClick={() => handlclick(row)} title={row.serviceManager}>
+                        {trimTo16letters(row.serviceManager)}
+                    </div>
+                )
+            ) : (
+                <button
+                    style={{ pointerEvents: 'auto' }}
+                    disabled={!canAssignSm}
+                    className='rounded-md px-3 py-1 text-sm border enabled:hover:border-blue-700 enabled:hover:bg-blue-600 disabled:bg-blue-300 bg-blue-500 text-gray-50'
+                    onClick={(e) => {
+                        e.stopPropagation(); // Only assign, don’t navigate
+                        handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager);
+                    }}
+                >
+                    Assign SM
+                </button>
+            )
+        ),
+        center: true,
+        minWidth: '200px'
+    },
+    {
+        name: "Execution date",
+        cell: (row) => (
+            <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                {formatDate(row.createdAt)}
+            </div>
+        ),
+        center: true,
+        minWidth: "180px",
+        sortable: true
+    }
+];
+
 
     const handlclick = (row) => {
         let params = new URLSearchParams()

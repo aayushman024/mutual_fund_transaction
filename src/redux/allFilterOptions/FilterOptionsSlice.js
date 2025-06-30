@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit"
-import { getAllAmc, getAllSchemes, getRMNames, getSMNames } from "./FilterOptionsAction"
+import { fetchSMNamesFromZoho, getAllAmc, getAllSchemes, getRMNames } from "./FilterOptionsAction"
 import { approvalStatusList, transactionStatusList } from "../../utils/lists"
 
 const initialState = {
@@ -73,18 +73,33 @@ const filterOptionsSlice = createSlice({
       state.rmNameList = ["", ...action.payload]
     })
 
-    builder.addCase(getSMNames.pending, (state) => {
+    // builder.addCase(getSMNames.pending, (state) => {
+    //   state.status = 'pending'
+    //   state.error = null
+    // })
+    // builder.addCase(getSMNames.rejected, (state, action) => {
+    //   state.status = 'failed'
+    //   state.error = action.payload
+    // })
+    // builder.addCase(getSMNames.fulfilled, (state, action) => {
+    //   state.status = 'completed'
+    //   state.smNameList = ["", ...action.payload]
+    // })
+    
+    // Fetch and set service managers list from zoho people
+    builder.addCase(fetchSMNamesFromZoho.pending, (state) => {
       state.status = 'pending'
       state.error = null
     })
-    builder.addCase(getSMNames.rejected, (state, action) => {
+
+    builder.addCase(fetchSMNamesFromZoho.rejected, (state, action) => {
       state.status = 'failed'
       state.error = action.payload
     })
-    builder.addCase(getSMNames.fulfilled, (state, action) => {
-      state.status = 'completed'
+
+    builder.addCase(fetchSMNamesFromZoho.fulfilled, (state, action) => {
       state.smNameList = ["", ...action.payload]
-    })
+    });
   }
 })
 

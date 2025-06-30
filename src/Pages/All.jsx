@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Header from '../components/Header'
 import FiltersBar from '../components/FiltersBar'
 import { useDispatch, useSelector } from 'react-redux'
-import { getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
+import { getAllSMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { BsArrowRight } from "react-icons/bs";
 import { FaDownload } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast'
@@ -11,15 +11,15 @@ import { color } from '../Statuscolor/color'
 import Loader from '../components/Loader'
 import { FaSadTear } from 'react-icons/fa'
 import { getSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
-import { getAllAmc, getRMNames, getSMNames } from '../redux/allFilterOptions/FilterOptionsAction'
-// const items = 25
+import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
+import { CgSpinner } from 'react-icons/cg'
 
 const initialFilters = {
   minDate: '',
   maxDate: '',
   amcName: '',
   schemeName: '',
-  rmName: '',
+  rmName: [],
   smName: '',
   type: '',
   sort: 'trxdate-desc',
@@ -47,10 +47,11 @@ const filterConfig = {
 const All = () => {
   const [filters, setFilters] = useState(initialFilters)
   const [abortController, setAbortController] = useState(null)
-  const { transactions, page, totalCount, totalAmount, status, error } = useSelector(state => state.allTransactions)
+  const { transactions, page, totalCount, totalAmount, status, error, uniqueSMList } = useSelector(state => state.allTransactions)
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
   const {all} = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
+  const [exportLoading, setExportLoading] = useState(false);
   const dispatch = useDispatch()
   const { permissions } = useSelector((state) => state.user.userData || {});
 
@@ -66,11 +67,12 @@ const All = () => {
     dispatch(getSavedFilters())
     dispatch(getAllAmc())
     dispatch(getRMNames())
-    dispatch(getSMNames())
+    dispatch(getAllSMNames())
+    // dispatch(getSMNames())
   }, [])
 
   useEffect(() => {
-    if (all?.filters.length && all?.active >= 0) {
+    if (all?.filters.length && all?.active !== null && all?.active >= 0) {
       let params = new URLSearchParams(all.filters[all.active])
       let paramObj = {}
       for (const [key, value] of params.entries()) {
@@ -112,8 +114,18 @@ const All = () => {
     }
   }
 
+  // Create a SM set from transactions (ONLY FETCHES SM NAMES AS PER PAGES)
+  const SmNamesList = useMemo(() => {
+    const smSet = new Set();
+    uniqueSMList.forEach(t => {
+      if (t) smSet.add(t);
+    });
+    return ["", ...Array.from(smSet)];
+  }, [uniqueSMList]);
+
   // Handle data export function
   const handleExport = () => {
+    setExportLoading(true);
     // build query string from existing filters
   const qs = new URLSearchParams();
     qs.append('items', items.toString());
@@ -154,8 +166,12 @@ const All = () => {
     })
     .catch(err => {
       console.error('Export error:', err);
-      toast.error(err.message, { autoClose: 4000 }); // Now this will show your detailed message
+      toast.error(err.message, { autoClose: 4000 });
+    })
+     .finally(() => {
+      setExportLoading(false);
     });
+
 };
 
   
@@ -194,24 +210,37 @@ const All = () => {
             schemeOptions={schemesList}
             forOptions={transactionForList}
             typeOptions={typeList}
-            rmNameOptions={rmNameList}
-            smNameOptions={smNameList}
+            rmNameOptions={rmNameList.filter(name => name?.trim())}
+            smNameOptions={SmNamesList}
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
           />
           {permissions?.includes("export_all_transactions_data") && (
            <div className='flex justify-end mr-5'>
-            <button
-              className='flex items-center gap-2 px-2 py-1 mb-3 font-medium rounded-md border hover:border-blue-600 hover:bg-blue-500 hover:text-white'
-              onClick={handleExport}
-            >
-              <FaDownload /> 
-               Export Data
-            </button>
+              <button
+                className={`flex items-center justify-center gap-2 w-40 px-4 py-2 mb-3 font-medium rounded-md border transition-colors duration-200 
+                  ${exportLoading
+                    ? 'bg-gray-200 border-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'border-gray-300 hover:border-blue-600 hover:bg-blue-500 hover:text-white'
+                  }`}
+                onClick={handleExport}
+                disabled={exportLoading}
+              >
+                {exportLoading ? (
+                  <CgSpinner className="animate-spin w-6 h-6" />
+                ) : (
+                  <>
+                    <FaDownload className="w-4 h-4" />
+                    <span>Export Data</span>
+                  </>
+                )}
+              </button>
           </div>
           )}
         </div>
       </div>
+
+      
 
       <section className='px-2 md:px-6 w-full'>
         <article className='border max-h-[60vh] bg-gray-50 rounded-md overflow-x-scroll w-full md:w-[calc(100vw-152px)] min-h-[75vh] relative custom-scrollbar'>
