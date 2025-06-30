@@ -7,7 +7,6 @@ import Loader from '../components/Loader';
 import { formatDate } from '../utils/formatDate';
 import Header from '../components/Header';
 import AssignSmModal from '../components/AssignSmModal';
-// import { getSMNames } from '../redux/allFilterOptions/FilterOptionsAction';
 import toast, { Toaster } from 'react-hot-toast';
 import { LuListTodo, LuUserCheck2 } from 'react-icons/lu';
 import { MdOutlineCheckBoxOutlineBlank } from 'react-icons/md';
@@ -20,7 +19,7 @@ const Pending = () => {
     const [itemToUpdate, setItemToUpdate] = useState({ _id: null, familyHead: null, relationshipManager: null })
     const [isSmModalOpen, setIsSmModalOpen] = useState(false)
     const [searchParams, setSearchParams] = useSearchParams()
-    const activeTab = searchParams.get('tab')
+    const activeTab = searchParams.get('tab') || 'my';
     const dispatch = useDispatch()
     const { isLoading, error, assignStatus, data } = useSelector((state) => state.groupedTransactions)
     const [searchBy, setSearchBy] = useState('family head');
@@ -41,12 +40,11 @@ const Pending = () => {
     const canAssignSm = permissions.includes('assign_service_manager');
 
 
-    // useEffect(() => {
-    //     dispatch(getSMNames())
-    //     if (!searchParams.has('tab')) {
-    //         setSearchParams({ 'tab': 'my' })
-    //     }
-    // }, [])
+    useEffect(() => {
+        if (!searchParams.has('tab')) {
+            setSearchParams({ 'tab': 'my' })
+        }
+    }, [])
 
     // Dispatch for SM Names API
     useEffect(() => {

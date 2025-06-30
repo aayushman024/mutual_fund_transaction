@@ -49,7 +49,7 @@ const All = () => {
   const [abortController, setAbortController] = useState(null)
   const { transactions, page, totalCount, totalAmount, status, error, uniqueSMList } = useSelector(state => state.allTransactions)
   const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
-  const {all} = useSelector(state => state.savedFilters)
+  const { all } = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
   const [exportLoading, setExportLoading] = useState(false);
   const dispatch = useDispatch()
@@ -78,21 +78,21 @@ const All = () => {
       for (const [key, value] of params.entries()) {
         paramObj[key] = value
       }
-      if(paramObj.status) paramObj.status = paramObj?.status?.split(',')
+      if (paramObj.status) paramObj.status = paramObj?.status?.split(',')
       setFilters({ ...initialFilters, ...paramObj });
     }
   }, [all?.active])
 
   useEffect(() => {
-    if(abortController) {
+    if (abortController) {
       abortController.abort()
     }
     let newController = new AbortController()
     setAbortController(newController)
     dispatch(getFilteredTransactions({ filters, items, signal: newController.signal }))
-    
+
     return () => {
-      if(newController) {newController.abort()}
+      if (newController) { newController.abort() }
     }
   }, [filters, items, dispatch])
 
@@ -127,7 +127,7 @@ const All = () => {
   const handleExport = () => {
     setExportLoading(true);
     // build query string from existing filters
-  const qs = new URLSearchParams();
+    const qs = new URLSearchParams();
     qs.append('items', items.toString());
     Object.entries(filters).forEach(([key, val]) => {
       if (Array.isArray(val)) {
@@ -136,18 +136,18 @@ const All = () => {
         qs.append(key, val);
       }
     });
-  
+
     // hit your export endpoint
     fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/export/filtered-transactions?${qs.toString()}`, {
       method: 'GET',
-    credentials: 'include', // ensure session is sent
-  })
-    .then(async res => {
-      if (!res.ok) {
-        // Try to read JSON body
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Export failed');
-      }
+      credentials: 'include', // ensure session is sent
+    })
+      .then(async res => {
+        if (!res.ok) {
+          // Try to read JSON body
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Export failed');
+        }
 
         // Grab filename from headers
         const cd = res.headers.get('Content-Disposition') || '';
@@ -162,19 +162,18 @@ const All = () => {
         a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
-      toast.success('Export successful!', { autoClose: 4000 });
-    })
-    .catch(err => {
-      console.error('Export error:', err);
-      toast.error(err.message, { autoClose: 4000 });
-    })
-     .finally(() => {
+        toast.success('Export successful!', { autoClose: 4000 });
+      })
+      .catch(err => {
+        console.error('Export error:', err);
+        toast.error(err.message, { autoClose: 4000 });
+      })
+    .finally(() => {
       setExportLoading(false);
     });
+  };
 
-};
 
-  
   const showLoading = <tr>
     <td
       className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
@@ -199,7 +198,7 @@ const All = () => {
         <Header title='Transactions' />
         <hr className='border-b border-slate-100 w-full' />
         <div className='py-2'>
-          <FiltersBar 
+          <FiltersBar
             filters={filters}
             updateFilters={updateFilters}
             clearAllFilters={clearAllFilters}
@@ -216,7 +215,7 @@ const All = () => {
             approvalStatusOptions={approvalStatusList}
           />
           {permissions?.includes("export_all_transactions_data") && (
-           <div className='flex justify-end mr-5'>
+            <div className='flex justify-end mr-5'>
               <button
                 className={`flex items-center justify-center gap-2 w-40 px-4 py-2 mb-3 font-medium rounded-md border transition-colors duration-200 
                   ${exportLoading
@@ -235,12 +234,10 @@ const All = () => {
                   </>
                 )}
               </button>
-          </div>
+            </div>
           )}
         </div>
       </div>
-
-      
 
       <section className='px-2 md:px-6 w-full'>
         <article className='border max-h-[60vh] bg-gray-50 rounded-md overflow-x-scroll w-full md:w-[calc(100vw-152px)] min-h-[75vh] relative custom-scrollbar'>
@@ -294,8 +291,8 @@ const All = () => {
                   let sipSwpStpDate = item.sipSwpStpDate
                   let id = item._id
                   let type = item.category === 'switch' ? 'Switch' : item.transactionType
-                  
-                  if(item.hasFractions) {
+
+                  if (item.hasFractions) {
                     status = item.transactionFractions?.status
                     approvalStatus = item.transactionFractions?.approvalStatus
                     folioNumber = item.transactionFractions?.folioNumber
@@ -313,8 +310,8 @@ const All = () => {
                     <tr key={id} className='text-sm'>
                       <td>
                         <span className='relative'>
-                        {(page - 1) * items + (index + 1)}
-                      {item.hasFractions && <strong className='ms-1 absolute -top-1 left-full bg-purple-200 rounded-sm px-1 py- text-purple-800 text-[10px] leading-3'>F</strong>}
+                          {(page - 1) * items + (index + 1)}
+                          {item.hasFractions && <strong className='ms-1 absolute -top-1 left-full bg-purple-200 rounded-sm px-1 py- text-purple-800 text-[10px] leading-3'>F</strong>}
                         </span>
                       </td>
                       <td >
@@ -334,9 +331,9 @@ const All = () => {
                       <td><span className='w-44 two-line-ellipsis'>{item.amcName}</span></td>
                       <td title={item.schemeName}><span className='w-44 two-line-ellipsis'>{item.schemeName}</span></td>
                       <td>{Number(amount).toLocaleString('en-In', {
-                        minimumFractionDigits: 0, 
-                        maximumFractionDigits: 2, 
-                        style: 'currency', 
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 2,
+                        style: 'currency',
                         currency: 'INR'
                       })}</td>
                       <td>{item.transactionUnits}</td>
@@ -381,21 +378,21 @@ const All = () => {
             className='px-4 py-1 rounded-md border flex gap-2 items-center text-gray-600 border-gray-200 focus:outline-2 focus:outline-blue-400 enabled:hover:bg-blue-50 enabled:hover:text-blue-700 enabled:hover:border-blue-200 disabled:text-gray-400'
           >Next<BsArrowRight /></button>
 
-        {/* Select Entries to Show */}
+          {/* Select Entries to Show */}
           <select
-              value={items}
-              onChange={(e) => setItems(Number(e.target.value))}
-              className='ml-5 px-3 py-1 rounded-md border border-gray-200 text-gray-700 focus:outline-none'
-              title='Number of entries'
-            >
-              {[25, 50, 100, 200].map((count) => (
-                <option key={count} value={count}>{count} entries</option>
-              ))}
-            </select>
+            value={items}
+            onChange={(e) => setItems(Number(e.target.value))}
+            className='ml-5 px-3 py-1 rounded-md border border-gray-200 text-gray-700 focus:outline-none'
+            title='Number of entries'
+          >
+            {[25, 50, 100, 200].map((count) => (
+              <option key={count} value={count}>{count} entries</option>
+            ))}
+          </select>
         </div>
 
       </section>
-      <Toaster/>
+      <Toaster />
     </main>
   )
 }

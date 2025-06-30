@@ -89,14 +89,17 @@ const Details = () => {
   const [swps, setSwps] = useState([])
   const [purchases, setPurchases] = useState([])
   const [redemptions, setRedemptions] = useState([])
-  const { role } = useSelector(state => state.user.userData?.role)
+  // const { role } = useSelector(state => state.user.userData?.role)
+  const { permissions = [] } = useSelector(state => state.user.userData);
 
   const [kycLoading, setKycLoading] = useState({});
   const [kycStatus, setKycStatus] = useState({});
 
   // Permissions
-  const canModifyExecutionDate = ['mutual funds senior', 'mutual funds'].includes(role.toLowerCase())
-  const canModifyTransactions = ['operations senior', 'operations', 'management', 'administrator'].includes(role.toLowerCase())
+  // const canModifyExecutionDate = ['mutual funds senior', 'mutual funds'].includes(role.toLowerCase())
+  // const canModifyTransactions = ['operations senior', 'operations', 'management', 'administrator'].includes(role.toLowerCase())
+  const canModifyTransactions = permissions.includes('modify_pt_transactions');
+  const canModifyExecutionDate = permissions.includes('modify_pt_execution_date');
 
   useEffect(() => {
     setSips(systematicTransactions.filter(item => item.transactionType === 'SIP'))
