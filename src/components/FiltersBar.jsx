@@ -396,26 +396,17 @@ function FiltersBar({
         )}
 
         {filterConfig.type && (
-          <select
-            name="type"
-            id="type"
-            value={filters.type}
-            onChange={handleFilterChange}
-            className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${
-              !filters.type ? "text-gray-500" : "text-blue-600"
-            }`}
-          >
-            {typeOptions?.map((item) => (
-              <option
-                key={item}
-                value={item}
-                className={`${!item ? "text-gray-500" : "text-gray-700"}`}
-              >
-                {item || "Type"}
-              </option>
-            ))}
-          </select>
+          <MultiSelectMenu
+            selectedValues={filters.type}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "type", value: item } })
+            }
+            list={typeOptions}
+            defaultEmptyName="Type"
+            width="200px"
+          />
         )}
+
 
         <SearchSelectMenu
           selectedValue={filters.amcName}
@@ -443,25 +434,15 @@ function FiltersBar({
         />}
 
         {filterConfig.serviceManager && (
-          <select
-            name="smName"
-            id="sm-name"
-            value={filters.smName}
-            onChange={handleFilterChange}
-            className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${
-              !filters.smName ? "text-gray-500" : "text-blue-600"
-            }`}
-          >
-            {smNameOptions?.map((item) => (
-              <option
-                key={item}
-                value={item}
-                className={`${!item ? "text-gray-500" : "text-gray-700"}`}
-              >
-                {item || "SM Name"}
-              </option>
-            ))}
-          </select>
+          <MultiSelectMenu
+            selectedValues={Array.isArray(filters.smName) ? filters.smName : []}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "smName", value: item } })
+            }
+            list={smNameOptions} // Coming from backend, same as before
+            defaultEmptyName="SM Name"
+             width="200px"
+          />
         )}
 
         {filterConfig.status && (
@@ -489,48 +470,28 @@ function FiltersBar({
         )}
 
         {filterConfig.trxFor && (
-          <select
-            name="transactionFor"
-            id="transactionFor"
-            value={filters.transactionFor}
-            onChange={handleFilterChange}
-            className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${
-              !filters.transactionFor ? "text-gray-500" : "text-blue-600"
-            }`}
-          >
-            {forOptions?.map((item) => (
-              <option
-                key={item}
-                value={item}
-                className={`${!item ? "text-gray-500" : "text-gray-700"}`}
-              >
-                {item || "Transaction For"}
-              </option>
-            ))}
-          </select>
+          <MultiSelectMenu
+            selectedValues={Array.isArray(filters.transactionFor) ? filters.transactionFor : []}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "transactionFor", value: item } })
+            }
+            list={forOptions}
+            defaultEmptyName="Transaction For"
+             width="180px"
+          />
         )}
 
         {filterConfig.approvalStatus && (
-          <select
-            name="approvalStatus"
-            id="approvalStatus"
-            value={filters.approvalStatus}
-            onChange={handleFilterChange}
-            className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${
-              !filters.approvalStatus ? "text-gray-500" : "text-blue-600"
-            }`}
-          >
-            {approvalStatusOptions?.map((item) => (
-              <option
-                key={item}
-                value={item}
-                className={`${!item ? "text-gray-500" : "text-gray-700"}`}
-              >
-                {item || "Approval List"}
-              </option>
-            ))}
-          </select>
+          <MultiSelectMenu
+            selectedValues={Array.isArray(filters.approvalStatus) ? filters.approvalStatus : []}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "approvalStatus", value: item } })
+            }
+            list={approvalStatusOptions}
+            defaultEmptyName="Approval List"
+          />
         )}
+
       </div>
     </div>
   );

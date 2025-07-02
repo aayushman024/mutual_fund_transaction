@@ -18,7 +18,6 @@ export const transactionStatusList = [
 ]
 
 export const approvalStatusList = [
-  "",
   "Approved",
   "Link still Pending",
   "KYC not Compliant",

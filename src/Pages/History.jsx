@@ -138,7 +138,7 @@ const History = () => {
             forOptions={transactionForList}
             typeOptions={typeList}
             rmNameOptions={rmNameList.filter(name => name?.trim())}
-            smNameOptions={["", ...uniqueSMList.filter(name => name && name.trim().toLowerCase() !== 'sm name')]}
+            smNameOptions={['Unassigned', ...uniqueSMList.filter(name => name && name.trim() && name.trim().toLowerCase() !== 'sm name')]}
             statusOptions={statusList.filter(status => !['PENDING'].includes(status))}
             approvalStatusOptions={approvalStatusList}
             reconcileStatusOptions={reconcileStatusList}
