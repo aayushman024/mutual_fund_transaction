@@ -82,9 +82,10 @@ function MultiSelectMenu({ list, selectedValues, updateSelectedValues, width='26
     }
   };
 
-  const selectedCount = selectedValues?.reduce((count, item) => {
-    return list.includes(item) ? count + 1 : count
-  }, 0)
+  const selected = Array.isArray(selectedValues) ? selectedValues : [];
+  const selectedCount = selected.reduce((count, item) => {
+    return list.includes(item) ? count + 1 : count;
+  }, 0);
 
   return (
     <div ref={container} 
@@ -94,7 +95,7 @@ function MultiSelectMenu({ list, selectedValues, updateSelectedValues, width='26
       role="combobox"
       aria-haspopup="listbox"
       aria-expanded={isActive}
-      className={`relative border min-w-60 rounded-md focus:outline focus:outline-2 focus:outline-blue-500`}
+      className={`relative border min-w-40 rounded-md focus:outline focus:outline-2 focus:outline-blue-500`}
     >
       <div className="flex items-center relative pe-6 w-full" onClick={toggleDropdown}>
         <p title={defaultEmptyName} className={`w-full rounded-md px-2 py-1 cursor-default text-gray-500 overflow-hidden text-ellipsis whitespace-nowrap`}>

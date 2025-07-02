@@ -210,7 +210,7 @@ const All = () => {
             forOptions={transactionForList}
             typeOptions={typeList}
             rmNameOptions={rmNameList.filter(name => name?.trim())}
-            smNameOptions={SmNamesList}
+            smNameOptions={['Unassigned', ...SmNamesList.filter(name => name && name.trim())]}
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
           />
