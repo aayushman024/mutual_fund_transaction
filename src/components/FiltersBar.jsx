@@ -8,6 +8,7 @@ import { FiSave } from "react-icons/fi";
 import { FaSearch } from "react-icons/fa";
 import { CiCalendarDate } from "react-icons/ci";
 import { formatDateDDShortMonthNameYY } from "../utils/formatDate";
+import RelativeDateModal from "./RelativeDateModal";
 import {
   addSavedFilters,
   updateActiveSavedFilters,
@@ -65,6 +66,17 @@ function FiltersBar({
   const viewListBtn = useRef(null);
 
   const { all, addStatus } = useSelector((state) => state.savedFilters);
+
+  // Relative Date state
+  const [isRelativeModalOpen, setIsRelativeModalOpen] = useState(false);
+  const [relativeDateFilter, setRelativeDateFilter] = useState({
+    direction: "",
+    number: "",
+    unit: "",
+  });
+  const [isRelativeActive, setIsRelativeActive] = useState(false);
+  const [relativeRange, setRelativeRange] = useState(null);
+  const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1); // used in relative date
 
   useEffect(() => {
     if (filters.amcName) dispatch(getAllSchemes(filters.amcName));
@@ -148,6 +160,10 @@ function FiltersBar({
     maxAmountRef.current.value = "";
     setSearchKeyword("");
     setSelectedMenuOption("family head");
+
+    setIsRelativeActive(false);
+    setRelativeDateFilter({ direction: "", number: "", unit: "" });
+    setRelativeRange(null);
   };
 
   const toggleListVisiblilty = () => {
@@ -185,9 +201,8 @@ function FiltersBar({
               ref={viewListBtn}
               title="saved filters"
               onClick={toggleListVisiblilty}
-              className={`px-1 ${
-                isFilterListVisible ? "bg-blue-200" : ""
-              } hover:bg-blue-200`}
+              className={`px-1 ${isFilterListVisible ? "bg-blue-200" : ""
+                } hover:bg-blue-200`}
             >
               <MdFilterList className="text-blue-800 text-base" />
             </button>
@@ -216,19 +231,17 @@ function FiltersBar({
                         dispatch(setActiveAll(index));
                         dispatch(updateActiveSavedFilters({ atIdx: index }));
                       }}
-                      className={`${
-                        all.active === index
-                          ? "bg-blue-50 border-blue-300"
-                          : " border-gray-200"
-                      }  flex gap-1 items-center p-2 rounded-md border w-max md:w-max xl:w-full`}
+                      className={`${all.active === index
+                        ? "bg-blue-50 border-blue-300"
+                        : " border-gray-200"
+                        }  flex gap-1 items-center p-2 rounded-md border w-max md:w-max xl:w-full`}
                     >
                       {keys.map((key) => {
                         return (
                           <span key={key} className="relative">
                             <span
-                              className={`text-gray-600 text-[.65rem] p-px px-[2px] leading-3 rounded  absolute -top-[50%] translate-y-1/2 left-2 text-nowrap ${
-                                all.active === index ? "bg-blue-50" : "bg-white"
-                              }`}
+                              className={`text-gray-600 text-[.65rem] p-px px-[2px] leading-3 rounded  absolute -top-[50%] translate-y-1/2 left-2 text-nowrap ${all.active === index ? "bg-blue-50" : "bg-white"
+                                }`}
                             >
                               {filterKeyMap[key] || key}
                             </span>
@@ -327,9 +340,8 @@ function FiltersBar({
               id="filter-min-amount"
               placeholder="Min"
               title="Min amount"
-              className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center hover:bg-gray-100 placeholder:text-gray-500 ${
-                !filters.minAmount ? "text-gray-500" : "text-blue-600"
-              }`}
+              className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center hover:bg-gray-100 placeholder:text-gray-500 ${!filters.minAmount ? "text-gray-500" : "text-blue-600"
+                }`}
               onBlur={handleMinAmountChange}
             />
             <div className="h-7 border-s"></div>
@@ -340,9 +352,8 @@ function FiltersBar({
               id="filter-max-amount"
               placeholder="Max"
               title="Max amount"
-              className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center rounded-e-md hover:bg-gray-100 placeholder:text-gray-500 ${
-                !filters.maxAmount ? "text-gray-500" : "text-blue-600"
-              }`}
+              className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center rounded-e-md hover:bg-gray-100 placeholder:text-gray-500 ${!filters.maxAmount ? "text-gray-500" : "text-blue-600"
+                }`}
               onBlur={handleMaxAmountChange}
             />
           </div>
@@ -355,9 +366,8 @@ function FiltersBar({
 
             <label
               htmlFor="min-date"
-              className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center hover:bg-gray-100 ${
-                !filters.minDate ? "text-gray-500" : "text-blue-600"
-              }`}
+              className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center hover:bg-gray-100 ${!filters.minDate ? "text-gray-500" : "text-blue-600"
+                }`}
             >
               {filters.minDate
                 ? formatDateDDShortMonthNameYY(filters.minDate)
@@ -375,9 +385,8 @@ function FiltersBar({
             <div className="h-7 border-s"></div>
             <label
               htmlFor="max-date"
-              className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center rounded-e-md hover:bg-gray-100 ${
-                !filters.maxDate ? "text-gray-500" : "text-blue-600"
-              }`}
+              className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center rounded-e-md hover:bg-gray-100 ${!filters.maxDate ? "text-gray-500" : "text-blue-600"
+                }`}
             >
               {filters.maxDate
                 ? formatDateDDShortMonthNameYY(filters.maxDate)
@@ -395,6 +404,114 @@ function FiltersBar({
           </div>
         )}
 
+        <RelativeDateModal
+          isOpen={isRelativeModalOpen}
+          onClose={() => setIsRelativeModalOpen(false)}
+          onApply={() => {
+            const now = new Date();
+            const number = parseInt(relativeDateFilter.number);
+            const { direction, unit } = relativeDateFilter;
+
+            if (!number || !direction || !unit) {
+              console.warn("⚠️ Invalid relative filter data. Aborting apply.");
+              return;
+            }
+
+            let fromDate = new Date(now);
+            let toDate = new Date(now);
+
+            // relative filter logic
+            if (direction === "next") {
+              fromDate.setDate(fromDate.getDate() + 1); // Exclude today
+
+              if (unit === "day") {
+                toDate = new Date(fromDate);
+                toDate.setDate(toDate.getDate() + (number - 1));
+              } else if (unit === "month") {
+                toDate = new Date(fromDate);
+                toDate.setMonth(toDate.getMonth() + number);
+                toDate.setDate(toDate.getDate() - 1);
+              } else if (unit === "year") {
+                toDate = new Date(fromDate);
+                toDate.setFullYear(toDate.getFullYear() + number);
+                toDate.setDate(toDate.getDate() - 1);
+              }
+
+            } else if (direction === "last") {
+              //  Include today
+              toDate = new Date(now); // today
+
+              if (unit === "day") {
+                fromDate = new Date(toDate);
+                fromDate.setDate(fromDate.getDate() - number + 1);
+              } else if (unit === "month") {
+                fromDate = new Date(toDate);
+                fromDate.setMonth(fromDate.getMonth() - number);
+              } else if (unit === "year") {
+                fromDate = new Date(toDate);
+                fromDate.setFullYear(fromDate.getFullYear() - number);
+              }
+
+            } else if (direction === "prev") {
+              // ✅ Exclude today
+              toDate = new Date(now);
+              toDate.setDate(toDate.getDate() - 1);
+
+              if (unit === "day") {
+                fromDate = new Date(toDate);
+                fromDate.setDate(toDate.getDate() - number + 1);
+              } else if (unit === "month") {
+                // ✅ Move back N months from today
+                const start = new Date(now);
+                start.setMonth(start.getMonth() - number);
+                start.setDate(now.getDate());
+                fromDate = start;
+
+              } else if (unit === "year") {
+                // ✅ Move back N years from today
+                const start = new Date(now);
+                start.setFullYear(start.getFullYear() - number);
+                start.setDate(now.getDate());
+                fromDate = start;
+              }
+            } else {
+              console.error("❌ Invalid direction in relative filter");
+              return;
+            }
+
+            const format = (d) => d.toISOString().split("T")[0];
+            const minDate = format(fromDate);
+            const maxDate = format(toDate);
+
+            updateFilters({
+              ...filters,
+              minDate,
+              maxDate
+            });
+
+            setRelativeRange(relativeDateFilter); // for display in button
+            setIsRelativeActive(true);
+            setIsRelativeModalOpen(false);
+            setRelativeDateFilter({ direction: "", number: "", unit: "" }); // optional reset
+          }}
+
+          filter={relativeDateFilter}
+          setFilter={setRelativeDateFilter}
+        />
+
+        <button
+          onClick={() => setIsRelativeModalOpen(true)}
+          className={`rounded-md border py-1 px-2 flex items-center gap-1 ${isRelativeActive ? "border-2 border-blue-500 text-blue-700 bg-blue-50" : "border-blue-200 hover:border-blue-500 hover:text-blue-700"
+            }`}
+        >
+          <CiCalendarDate />
+          {
+            relativeRange
+              ? `${capitalize(relativeRange.direction)} ${relativeRange.number} ${capitalize(relativeRange.unit)}${relativeRange.number > 1 ? "s" : ""}`
+              : "Relative Date"
+          }
+        </button>
+
         {filterConfig.type && (
           <MultiSelectMenu
             selectedValues={filters.type}
@@ -403,7 +520,7 @@ function FiltersBar({
             }
             list={typeOptions}
             defaultEmptyName="Type"
-            width="200px"
+            width="160px"
           />
         )}
 

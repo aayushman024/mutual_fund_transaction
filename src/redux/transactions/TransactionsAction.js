@@ -1,10 +1,12 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 
 export const getTransactionsFilterByFh = createAsyncThunk('transactions/filterByFh', 
-  async ({fh, smFilter}, {rejectWithValue}) => {
+  async ({fh, smFilter, showAllDateTrans}, {rejectWithValue}) => {
     let params = new URLSearchParams() 
     params.append('smFilter', smFilter)
-    if(fh) {params.append('fh', fh)}
+    if(fh) {params.append('fh', fh)};
+    // toggle value
+    if (showAllDateTrans) params.append('showAllDateTrans', 'true');
 
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/transactions-of-fhrm?${params.toString()}`, {

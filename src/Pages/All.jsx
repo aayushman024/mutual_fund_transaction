@@ -272,6 +272,7 @@ const All = () => {
                 <th className='text-sm'>Tenure of SIP</th>
                 <th className='text-sm'>Approval Status</th>
                 <th className='text-sm'>Order ID</th>
+                <th className='text-sm'>Order Platform</th>
                 <th className='text-sm'>Cheque No.</th>
               </tr>
             </thead>
@@ -352,6 +353,7 @@ const All = () => {
                       <td>{item.tenure}</td>
                       <td>{approvalStatus}</td>
                       <td>{orderId}</td>
+                      <td>{orderPlatform}</td>
                       <td>{item.chequeNumber}</td>
                     </tr>)
                 })}
