@@ -27,11 +27,8 @@ export const getCachedKycStatus = async (pan) => {
   const now = Date.now();
 
   if (cached && (now - cached.timestamp <= CACHE_EXPIRY_TIME)) {
-    console.log(`[CACHE HIT] ${pan}:`, cached.status);
     return cached.status;
   }
-
-  console.log(`[CACHE MISS] ${pan}`);
   return null;
 };
 
@@ -46,7 +43,6 @@ export const storeKycStatusInCache = async (pan, status) => {
   if (!order.includes(cacheKey)) {
     if (order.length >= MAX_CACHE_SIZE) {
       const oldest = order.shift();
-      console.log(`[CACHE EVICT] ${oldest}`);
       await localforage.removeItem(oldest);
     }
     order.push(cacheKey);
@@ -54,6 +50,4 @@ export const storeKycStatusInCache = async (pan, status) => {
 
   await localforage.setItem(cacheKey, item);
   await updateCacheOrder(order);
-
-  console.log(`[CACHE SET] ${pan}:`, status);
 };
