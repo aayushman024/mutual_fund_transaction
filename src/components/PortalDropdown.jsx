@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import ReactDOM from "react-dom";
 
-const Dropdown = ({ children, isOpen, onClose, toggleRef }) => {
+const Dropdown = ({ children, isOpen, onClose, toggleRef, heightTopOffset = 0 }) => {
   const dropdownRef = useRef(null);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [visibility, setVisibility] = useState('hidden')
@@ -15,7 +15,7 @@ const Dropdown = ({ children, isOpen, onClose, toggleRef }) => {
       // Set the dropdown's position based on the button's position
       setPosition({
         // top: toggleRect.top + (toggleRect.height / 2) - (dropdownHeight / 2),
-        top: toggleRect.top + (toggleRect.height / 2) - (dropdownHeight),
+        top: toggleRect.top + (toggleRect.height / 2) - (dropdownHeight) + heightTopOffset, // only for AT and TPR tab heightTopOffset is used and passed
         left: toggleRect.left - dropdownRef.current.offsetWidth - 136, // 8px gap from the button
       });
     }

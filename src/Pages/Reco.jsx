@@ -18,6 +18,9 @@ import UpdateMajorsModal from "../components/UpdateMojorsModal";
 import ConfirmDialogModal from "../components/ConfirmDialogModal";
 import { reconcileStatusListForReco } from "../utils/lists";
 import ApprovalModal from "../components/ApprovalModal";
+import NoteDropdown from '../components/NoteDropdown';
+import { updateNote } from '../redux/transactions/TransactionsAction'
+import { resetNoteUpdateStatus } from '../redux/transactions/TransactionSlice'
 
 const itemsPerPage = 25; // Number of items to display per page
 
@@ -72,10 +75,19 @@ const Reco = () => {
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
   const [selectedApproveTrx, setSelectedApproveTrx] = useState({});
 
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(true)
+    
   useEffect(() => {
     dispatch(getAllAmc())
     dispatch(getRMNames())
   }, [])
+
+  const { noteUpdateStatus } = useSelector((state) => state.sessionalTransactions)
+  const updateStatusAfter4s = (resetFunction) => {
+    setTimeout(() => {
+      dispatch(resetFunction())
+    }, 4000);
+  }
 
   const updateFilters = (value) => {
     setFilters(value);
@@ -107,6 +119,28 @@ const Reco = () => {
     }
   }, [updateStatus, updateError])
 
+    useEffect(() => {
+      if (noteUpdateStatus === 'completed') {
+        toast.success('Note updated')
+      }
+    }, [noteUpdateStatus])
+  
+    useEffect(() => {
+      return () => dispatch(resetNoteUpdateStatus())
+    }, [])
+  
+    const handleNoteUpdate = (id, note, fractionId) => {
+      dispatch(updateNote({ id, note, fractionId }))
+    }
+    // side effect to reset all status and error 
+    useEffect(() => {
+      let statusArray = ['failed', 'completed']
+      if (statusArray.includes(noteUpdateStatus)) {
+        updateStatusAfter4s(resetNoteUpdateStatus)
+      }
+      if (error) { updateStatusAfter4s(resetError) }
+    }, [, noteUpdateStatus, error])
+  
   const toggleDropdown = (id) => {
     setOpenDropdown((prevState) => ({
       ...prevState,
@@ -295,7 +329,7 @@ const Reco = () => {
       <section className="px-2 md:px-6 w-full">
         <article className="border max-h-[60vh] bg-gray-50 rounded-md overflow-x-scroll w-full md:w-[calc(100vw-152px)] min-h-[75vh] relative custom-scrollbar">
           <table className="filtered-trx">
-            <thead className="bg-blue-50 sticky top-0">
+            <thead className="bg-blue-50 sticky top-0 z-50">
               <tr className="font-medium text-nowrap py-3 text-gray-800">
                 <th className="text-sm"></th> {/* Placeholder for dropdown button */}
                 <th className="text-sm">S. No.</th>
@@ -327,6 +361,7 @@ const Reco = () => {
                 <th className="text-sm">Cheque No.</th>
                 <th style={{ textAlign: 'center' }} className="text-sm">Actions/Status</th>
                 <ApproveColumn user={userData} />
+                 <th className='text-sm'>Notes</th>
               </tr>
             </thead>
 
@@ -344,7 +379,7 @@ const Reco = () => {
                     let reconcileStatus = color.find((colorItem) => colorItem.type === item.reconciliation?.reconcileStatus);
                     let validationLength = item.validations?.length || 0;
                     let opsExecDate = validationLength > 0 ? item.validations[validationLength - 1]?.validatedAt : null;
-
+                    let note = item.note
                     return (
                       <React.Fragment key={item._id}>
                         <tr className="text-sm">
@@ -401,7 +436,8 @@ const Reco = () => {
                           <td>{item.orderId}</td>
                           <td>{item.orderPlatform}</td>
                           <td>{item.chequeNumber}</td>
-                          {!hasFractions && <ReconcileButtonGroup
+                          
+                          {!hasFractions ? <ReconcileButtonGroup
                             item={item}
                             user={userData}
                             reconcileStatus={reconcileStatus}
@@ -409,22 +445,30 @@ const Reco = () => {
                             openMajorEditModal={openMajorEditModal}
                             openMatchedModal={openMatchedModal}
                             openRejectModal={openRejectModal}
-                          />}
-                          {!hasFractions && <ApproveButton
+                          />:<td></td>}
+                          {!hasFractions ? <ApproveButton
                             user={userData}
                             item={item}
                             reconcileStatus={item.reconciliation?.reconcileStatus}
                             openApproveModal={openApproveModal}
-                          />}
+                          />:<td></td>}
+                          <td>
+                            <NoteDropdown
+                              existingNote={note}
+                              handleProceed={(updatedNote) => handleNoteUpdate(item._id, updatedNote, item.hasFractions ? item.transactionFractions?._id : null)}
+                              status={noteUpdateStatus}
+                              heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
+                            />
+                          </td>
                         </tr>
 
                         {openDropdown[item._id] && hasFractions && (
                           <tr>
-                            <td colSpan="30">
+                            <td colSpan="34">
                               <div className="bg-blue-50">
                                 <table className="w-full">
                                   <thead>
-                                    <tr className="font-medium text-nowrap py-3 bg-blue-100">
+                                    <tr className="font-medium text-nowrap py-3 bg-blue-200">
                                       <th className="text-sm w-16"></th>
                                       <th className="text-sm w-8">S. No.</th>
                                       <th className="text-sm w-24">Preferred date</th>
@@ -455,6 +499,7 @@ const Reco = () => {
                                       <th className="text-sm w-24">Cheque No.</th>
                                       <th style={{ textAlign: 'center' }} className="text-sm">Actions/Status</th>
                                       <ApproveColumn user={userData} />
+                                      <th className='text-sm w-24'>Notes</th>
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -464,11 +509,11 @@ const Reco = () => {
                                         let fractionReconcileStatus = color.find(colorItem => colorItem.type === fraction.reconciliation?.reconcileStatus)
                                         let fractionValidationLength = fraction.validations?.length || 0;
                                         let fractionOpsExecDate = fractionValidationLength > 0 ? fraction.validations[fractionValidationLength - 1]?.validatedAt : null;
-
+                                        let fractionNote = fraction.note
                                         return (
                                           <tr
                                             key={fraction._id}
-                                            className="bg-blue-50"
+                                            className="bg-blue-100"
                                           >
                                             <td className="w-16"></td>
                                             <td className="text-sm">
@@ -536,6 +581,14 @@ const Reco = () => {
                                               openApproveModal={openApproveModal}
                                               reconcileStatus={fraction.reconciliation?.reconcileStatus}
                                             />
+                                            <td>
+                                              <NoteDropdown
+                                                existingNote={fractionNote}
+                                                handleProceed={(updatedNote) => handleNoteUpdate(item._id, updatedNote, fraction._id)}
+                                                status={noteUpdateStatus}
+                                                heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
+                                              />
+                                            </td>
                                           </tr>
                                         )
                                       }
