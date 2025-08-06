@@ -71,6 +71,7 @@ const Details = () => {
   const [transactionForLink, setTransactionForLink] = useState({ id: '', fractionId: '', type: '' })
   const [transactionForOrderId, setTransactionForOrderId] = useState({ id: '', fractionId: '', orderId: '', platform: '' })
   const [openRows, setOpenRows] = useState({})
+  const showAllDateTrans = searchParams.get('showAllDateTrans') === 'true';
 
   const dispatch = useDispatch()
   const {
@@ -89,14 +90,17 @@ const Details = () => {
   const [swps, setSwps] = useState([])
   const [purchases, setPurchases] = useState([])
   const [redemptions, setRedemptions] = useState([])
-  const { role } = useSelector(state => state.user.userData?.role)
+  // const { role } = useSelector(state => state.user.userData?.role)
+  const { permissions = [] } = useSelector(state => state.user.userData);
 
   const [kycLoading, setKycLoading] = useState({});
   const [kycStatus, setKycStatus] = useState({});
 
   // Permissions
-  const canModifyExecutionDate = ['mutual funds senior', 'mutual funds'].includes(role.toLowerCase())
-  const canModifyTransactions = ['operations senior', 'operations', 'management', 'administrator'].includes(role.toLowerCase())
+  // const canModifyExecutionDate = ['mutual funds senior', 'mutual funds'].includes(role.toLowerCase())
+  // const canModifyTransactions = ['operations senior', 'operations', 'management', 'administrator'].includes(role.toLowerCase())
+  const canModifyTransactions = permissions.includes('modify_pt_transactions');
+  const canModifyExecutionDate = permissions.includes('modify_pt_execution_date');
 
   useEffect(() => {
     setSips(systematicTransactions.filter(item => item.transactionType === 'SIP'))
@@ -116,7 +120,7 @@ const Details = () => {
     let fh = searchParams.get('fh');
     // let rm = searchParams.get('rm');
     let smFilter = searchParams.get('smFilter');
-    dispatch(getTransactionsFilterByFh({ fh, smFilter }))
+    dispatch(getTransactionsFilterByFh({ fh, smFilter, showAllDateTrans  }))
   }, [])
 
   // side effects to handle fetch errors 
@@ -697,6 +701,7 @@ const Details = () => {
                   <th>SIP Date</th>
                   <th>First Installment Payment Mode</th>
                   <th>SIP Amount</th>
+                  <th>SIP Pause Months</th>
                   <th>Approval Status</th>
                   {canModifyTransactions && <th>Action</th>}
                   <th>Links</th>
@@ -802,6 +807,7 @@ const Details = () => {
                           </td>
                           <td className='min-w-36'>{item.paymentMode}</td>
                           <td>{item.amount}</td>
+                          <td>{item.sipPauseMonths}</td>
                           <td>
                             {item.approvalStatus === 'Approved' ?
                               <span>Approved</span> :

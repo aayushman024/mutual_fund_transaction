@@ -1,23 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Header from '../components/Header'
 import FiltersBar from '../components/FiltersBar'
 import { useDispatch, useSelector } from 'react-redux'
-import { getAllSMNames, getCombinedRMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
+import { getAllSMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { BsArrowRight } from "react-icons/bs";
+import { FaDownload } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast'
 import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
 import { color } from '../Statuscolor/color'
 import Loader from '../components/Loader'
 import { FaSadTear } from 'react-icons/fa'
 import { getSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
-import { getAllAmc } from '../redux/allFilterOptions/FilterOptionsAction'
+import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
+import { CgSpinner } from 'react-icons/cg'
 
 const initialFilters = {
   minDate: '',
   maxDate: '',
   amcName: '',
   schemeName: '',
-  rmName: '',
+  rmName: [],
   smName: '',
   type: '',
   sort: 'trxdate-desc',
@@ -45,12 +47,13 @@ const filterConfig = {
 const All = () => {
   const [filters, setFilters] = useState(initialFilters)
   const [abortController, setAbortController] = useState(null)
-  const { transactions, page, totalCount, totalAmount, status, error, uniqueSMList, uniqueRMList } = useSelector(state => state.allTransactions)
-  const { amcList, typeList, schemesList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
-  const {all} = useSelector(state => state.savedFilters)
+  const { transactions, page, totalCount, totalAmount, status, error, uniqueSMList } = useSelector(state => state.allTransactions)
+  const { amcList, typeList, schemesList, rmNameList, smNameList, statusList, approvalStatusList, transactionForList, error: listError } = useSelector(state => state.allFilterOptions)
+  const { all } = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
   const [exportLoading, setExportLoading] = useState(false);
   const dispatch = useDispatch()
+  const { permissions } = useSelector((state) => state.user.userData || {});
 
   const updateFilters = (value) => {
     setFilters(value)
@@ -63,9 +66,8 @@ const All = () => {
   useEffect(() => {
     dispatch(getSavedFilters())
     dispatch(getAllAmc())
+    dispatch(getRMNames())
     dispatch(getAllSMNames())
-    dispatch(getCombinedRMNames())
-    // dispatch(getRMNames())
     // dispatch(getSMNames())
   }, [])
 
@@ -76,21 +78,21 @@ const All = () => {
       for (const [key, value] of params.entries()) {
         paramObj[key] = value
       }
-      if(paramObj.status) paramObj.status = paramObj?.status?.split(',')
+      if (paramObj.status) paramObj.status = paramObj?.status?.split(',')
       setFilters({ ...initialFilters, ...paramObj });
     }
   }, [all?.active])
 
   useEffect(() => {
-    if(abortController) {
+    if (abortController) {
       abortController.abort()
     }
     let newController = new AbortController()
     setAbortController(newController)
     dispatch(getFilteredTransactions({ filters, items, signal: newController.signal }))
-    
+
     return () => {
-      if(newController) {newController.abort()}
+      if (newController) { newController.abort() }
     }
   }, [filters, items, dispatch])
 
@@ -120,15 +122,6 @@ const All = () => {
     });
     return ["", ...Array.from(smSet)];
   }, [uniqueSMList]);
-  
-  // Create a RM set from txn and zoho people
-  const RmNamesList = useMemo(() => {
-    const rmSet = new Set();
-    uniqueRMList.forEach(t => {
-      if (t) rmSet.add(t);
-    });
-    return ["", ...Array.from(rmSet)];
-  }, [uniqueRMList]);
 
   // Handle data export function
   const handleExport = () => {
@@ -143,13 +136,19 @@ const All = () => {
         qs.append(key, val);
       }
     });
-  
+
     // hit your export endpoint
     fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/export/filtered-transactions?${qs.toString()}`, {
-      method: 'GET'
+      method: 'GET',
+      credentials: 'include', // ensure session is sent
     })
-      .then(res => {
-        if (!res.ok) throw new Error('Export failed');
+      .then(async res => {
+        if (!res.ok) {
+          // Try to read JSON body
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Export failed');
+        }
+
         // Grab filename from headers
         const cd = res.headers.get('Content-Disposition') || '';
         const m = cd.match(/filename="?([^"]+)"?/);
@@ -163,11 +162,18 @@ const All = () => {
         a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
+        toast.success('Export successful!', { autoClose: 4000 });
       })
-      .catch(err => console.error('Export error:', err))
-      .finally(() => setExportLoading(false));
+      .catch(err => {
+        console.error('Export error:', err);
+        toast.error(err.message, { autoClose: 4000 });
+      })
+    .finally(() => {
+      setExportLoading(false);
+    });
   };
-  
+
+
   const showLoading = <tr>
     <td
       className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
@@ -192,7 +198,7 @@ const All = () => {
         <Header title='Transactions' />
         <hr className='border-b border-slate-100 w-full' />
         <div className='py-2'>
-          <FiltersBar 
+          <FiltersBar
             filters={filters}
             updateFilters={updateFilters}
             clearAllFilters={clearAllFilters}
@@ -203,25 +209,35 @@ const All = () => {
             schemeOptions={schemesList}
             forOptions={transactionForList}
             typeOptions={typeList}
-            rmNameOptions={RmNamesList}
-            smNameOptions={SmNamesList}
+            rmNameOptions={rmNameList.filter(name => name?.trim())}
+            smNameOptions={['Unassigned', ...SmNamesList.filter(name => name && name.trim())]}
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
           />
-          
-          <div className='flex justify-end mr-5'>
-            <button
-              className='px-2 py-1 mb-3 font-medium rounded-md border border-red-600 hover:bg-red-500 hover:text-white'
-              onClick={handleExport}
-            >
-              Export Data
-            </button>
-          </div>
+          {permissions?.includes("export_all_transactions_data") && (
+            <div className='flex justify-end mr-5'>
+              <button
+                className={`flex items-center justify-center gap-2 w-40 px-4 py-2 mb-3 font-medium rounded-md border transition-colors duration-200 
+                  ${exportLoading
+                    ? 'bg-gray-200 border-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'border-gray-300 hover:border-blue-600 hover:bg-blue-500 hover:text-white'
+                  }`}
+                onClick={handleExport}
+                disabled={exportLoading}
+              >
+                {exportLoading ? (
+                  <CgSpinner className="animate-spin w-6 h-6" />
+                ) : (
+                  <>
+                    <FaDownload className="w-4 h-4" />
+                    <span>Export Data</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Export Loader screen */}
-      {exportLoading && <div className="fixed inset-0 bg-gray-600 bg-opacity-30 z-50 flex items-center justify-center text-black text-xl">Exporting...</div>}
 
       <section className='px-2 md:px-6 w-full'>
         <article className='border max-h-[60vh] bg-gray-50 rounded-md overflow-x-scroll w-full md:w-[calc(100vw-152px)] min-h-[75vh] relative custom-scrollbar'>
@@ -256,6 +272,7 @@ const All = () => {
                 <th className='text-sm'>Tenure of SIP</th>
                 <th className='text-sm'>Approval Status</th>
                 <th className='text-sm'>Order ID</th>
+                <th className='text-sm'>Order Platform</th>
                 <th className='text-sm'>Cheque No.</th>
               </tr>
             </thead>
@@ -275,8 +292,8 @@ const All = () => {
                   let sipSwpStpDate = item.sipSwpStpDate
                   let id = item._id
                   let type = item.category === 'switch' ? 'Switch' : item.transactionType
-                  
-                  if(item.hasFractions) {
+
+                  if (item.hasFractions) {
                     status = item.transactionFractions?.status
                     approvalStatus = item.transactionFractions?.approvalStatus
                     folioNumber = item.transactionFractions?.folioNumber
@@ -294,8 +311,8 @@ const All = () => {
                     <tr key={id} className='text-sm'>
                       <td>
                         <span className='relative'>
-                        {(page - 1) * items + (index + 1)}
-                      {item.hasFractions && <strong className='ms-1 absolute -top-1 left-full bg-purple-200 rounded-sm px-1 py- text-purple-800 text-[10px] leading-3'>F</strong>}
+                          {(page - 1) * items + (index + 1)}
+                          {item.hasFractions && <strong className='ms-1 absolute -top-1 left-full bg-purple-200 rounded-sm px-1 py- text-purple-800 text-[10px] leading-3'>F</strong>}
                         </span>
                       </td>
                       <td >
@@ -315,9 +332,9 @@ const All = () => {
                       <td><span className='w-44 two-line-ellipsis'>{item.amcName}</span></td>
                       <td title={item.schemeName}><span className='w-44 two-line-ellipsis'>{item.schemeName}</span></td>
                       <td>{Number(amount).toLocaleString('en-In', {
-                        minimumFractionDigits: 0, 
-                        maximumFractionDigits: 2, 
-                        style: 'currency', 
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 2,
+                        style: 'currency',
                         currency: 'INR'
                       })}</td>
                       <td>{item.transactionUnits}</td>
@@ -336,6 +353,7 @@ const All = () => {
                       <td>{item.tenure}</td>
                       <td>{approvalStatus}</td>
                       <td>{orderId}</td>
+                      <td>{orderPlatform}</td>
                       <td>{item.chequeNumber}</td>
                     </tr>)
                 })}
@@ -362,21 +380,21 @@ const All = () => {
             className='px-4 py-1 rounded-md border flex gap-2 items-center text-gray-600 border-gray-200 focus:outline-2 focus:outline-blue-400 enabled:hover:bg-blue-50 enabled:hover:text-blue-700 enabled:hover:border-blue-200 disabled:text-gray-400'
           >Next<BsArrowRight /></button>
 
-        {/* Select Entries to Show */}
+          {/* Select Entries to Show */}
           <select
-              value={items}
-              onChange={(e) => setItems(Number(e.target.value))}
-              className='ml-5 px-3 py-1 rounded-md border border-gray-200 text-gray-700 focus:outline-none'
-              title='Number of entries'
-            >
-              {[25, 50, 100, 200].map((count) => (
-                <option key={count} value={count}>{count} entries</option>
-              ))}
-            </select>
+            value={items}
+            onChange={(e) => setItems(Number(e.target.value))}
+            className='ml-5 px-3 py-1 rounded-md border border-gray-200 text-gray-700 focus:outline-none'
+            title='Number of entries'
+          >
+            {[25, 50, 100, 200].map((count) => (
+              <option key={count} value={count}>{count} entries</option>
+            ))}
+          </select>
         </div>
 
       </section>
-      <Toaster/>
+      <Toaster />
     </main>
   )
 }

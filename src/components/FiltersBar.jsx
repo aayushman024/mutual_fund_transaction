@@ -1,201 +1,292 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { resetSchemeList } from '../redux/allFilterOptions/FilterOptionsSlice'
-import SearchSelectMenu from './SearchSelectMenu'
-import SortMenu from './SortMenu'
-import { MdCurrencyRupee, MdFilterList } from 'react-icons/md'
-import { FiSave } from 'react-icons/fi'
-import { FaSearch } from 'react-icons/fa'
-import { CiCalendarDate } from 'react-icons/ci'
-import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
-import { addSavedFilters, updateActiveSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
-import { resetAddStatus, setActiveAll } from '../redux/savedFilters/SavedFiltersSlice'
-import MultiSelectMenu from './MultiSelectMenu'
-import { getAllSchemes } from '../redux/allFilterOptions/FilterOptionsAction'
-import { filterKeyMap } from '../utils/map'
-import toast from 'react-hot-toast'
+import React, { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { resetSchemeList } from "../redux/allFilterOptions/FilterOptionsSlice";
+import SearchSelectMenu from "./SearchSelectMenu";
+import SortMenu from "./SortMenu";
+import { MdCurrencyRupee, MdFilterList } from "react-icons/md";
+import { FiSave } from "react-icons/fi";
+import { FaSearch } from "react-icons/fa";
+import { CiCalendarDate } from "react-icons/ci";
+import { formatDateDDShortMonthNameYY } from "../utils/formatDate";
+import RelativeDateModal from "./RelativeDateModal";
+import {
+  addSavedFilters,
+  updateActiveSavedFilters,
+} from "../redux/savedFilters/SavedFiltersAction";
+import {
+  resetAddStatus,
+  setActiveAll,
+} from "../redux/savedFilters/SavedFiltersSlice";
+import MultiSelectMenu from "./MultiSelectMenu";
+import { getAllSchemes } from "../redux/allFilterOptions/FilterOptionsAction";
+import { filterKeyMap } from "../utils/map";
+import toast from "react-hot-toast";
 
-const sortOptions = ['Latest', 'Oldest', 'Amount: low to high', 'Amount: high to low']
-const sortMap = new Map()
-sortMap.set('Latest', 'trxdate-desc')
-sortMap.set('Oldest', 'trxdate-asc')
-sortMap.set('Amount: low to high', 'amount-asc')
-sortMap.set('Amount: high to low', 'amount-desc')
+const sortOptions = [
+  "Latest",
+  "Oldest",
+  "Amount: low to high",
+  "Amount: high to low",
+];
+const sortMap = new Map();
+sortMap.set("Latest", "trxdate-desc");
+sortMap.set("Oldest", "trxdate-asc");
+sortMap.set("Amount: low to high", "amount-asc");
+sortMap.set("Amount: high to low", "amount-desc");
 
-const reverseSortMap = new Map([...sortMap].map(([key, value]) => [value, key]));
+const reverseSortMap = new Map(
+  [...sortMap].map(([key, value]) => [value, key])
+);
 
-function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, filterConfig, amcOptions, schemeOptions, rmNameOptions, smNameOptions, statusOptions, approvalStatusOptions, reconcileStatusOptions, typeOptions, forOptions }) {
-  const [searchKeyword, setSearchKeyword] = useState('');
-  const [selectedMenuOption, setSelectedMenuOption] = useState('family head');
-  const [isFilterListVisible, setIsFilterListVisible] = useState(false)
-  const [sortBy, setSortBy] = useState('Latest')
-  const dispatch = useDispatch()
-  const minAmountRef = useRef(null)
-  const maxAmountRef = useRef(null)
-  const listRef = useRef(null)
-  const viewListBtn = useRef(null)
+function FiltersBar({
+  filters,
+  updateFilters,
+  clearAllFilters,
+  results,
+  aum,
+  filterConfig,
+  amcOptions,
+  schemeOptions,
+  rmNameOptions,
+  smNameOptions,
+  statusOptions,
+  approvalStatusOptions,
+  reconcileStatusOptions,
+  typeOptions,
+  forOptions,
+}) {
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const [selectedMenuOption, setSelectedMenuOption] = useState("family head");
+  const [isFilterListVisible, setIsFilterListVisible] = useState(false);
+  const [sortBy, setSortBy] = useState("Latest");
+  const dispatch = useDispatch();
+  const minAmountRef = useRef(null);
+  const maxAmountRef = useRef(null);
+  const listRef = useRef(null);
+  const viewListBtn = useRef(null);
 
-  const { all, addStatus } = useSelector(state => state.savedFilters)
+  const { all, addStatus } = useSelector((state) => state.savedFilters);
+
+  // Relative Date state
+  const [isRelativeModalOpen, setIsRelativeModalOpen] = useState(false);
+  const [relativeDateFilter, setRelativeDateFilter] = useState({
+    direction: "",
+    number: "",
+    unit: "",
+  });
+  const [isRelativeActive, setIsRelativeActive] = useState(false);
+  const [relativeRange, setRelativeRange] = useState(null);
+  const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1); // used in relative date
 
   useEffect(() => {
-    if (filters.amcName)
-      dispatch(getAllSchemes(filters.amcName))
-    else
-      dispatch(resetSchemeList())
-  }, [filters.amcName])
+    if (filters.amcName) dispatch(getAllSchemes(filters.amcName));
+    else dispatch(resetSchemeList());
+  }, [filters.amcName]);
 
   useEffect(() => {
-    updateFilters({ ...filters, sort: sortMap.get(sortBy) })
-  }, [sortBy])
+    updateFilters({ ...filters, sort: sortMap.get(sortBy) });
+  }, [sortBy]);
 
   const handleFilterChange = (e) => {
-    const { name, value } = e.target
-    updateFilters({ ...filters, [name]: value })
-  }
+    const { name, value } = e.target;
+    updateFilters({ ...filters, [name]: value });
+  };
 
   const handleSearch = () => {
     // Trigger search based on `searchKeyword` and `selectedMenuOption`
     updateFilters({
       ...filters,
       searchBy: selectedMenuOption,
-      searchKey: searchKeyword
+      searchKey: searchKeyword,
     });
   };
 
   const handleMinAmountChange = (e) => {
-    const value = e.target.value
-    let prevValue = minAmountRef.current?.prevValue || ''
+    const value = e.target.value;
+    let prevValue = minAmountRef.current?.prevValue || "";
 
     if (prevValue !== value) {
-      minAmountRef.current.prevValue = value
-      handleFilterChange(e)
+      minAmountRef.current.prevValue = value;
+      handleFilterChange(e);
     }
-  }
+  };
 
   const handleMaxAmountChange = (e) => {
-    const value = e.target.value
-    let prevValue = maxAmountRef.current?.prevValue || ''
+    const value = e.target.value;
+    let prevValue = maxAmountRef.current?.prevValue || "";
 
     if (prevValue !== value) {
-      maxAmountRef.current.prevValue = value
-      handleFilterChange(e)
+      maxAmountRef.current.prevValue = value;
+      handleFilterChange(e);
     }
-  }
+  };
 
   const handleSaveCurrentFilter = () => {
     if (all.filters?.length >= (import.meta.env.VITE_SAVED_FILTER_LIMIT || 3)) {
-      let response = confirm("The filter limit has been reached. The oldest filter will be removed to save the new one. Do you want to proceed?")
+      let response = confirm(
+        "The filter limit has been reached. The oldest filter will be removed to save the new one. Do you want to proceed?"
+      );
 
-      if (!response) { return }
+      if (!response) {
+        return;
+      }
     }
     let filterSearchParams = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {
-      if(['searchBy', 'searchKey'].includes(key)) 
+      if (['searchBy', 'searchKey'].includes(key))
         continue
-      if (Array.isArray(value)? value.length : value) {
+      if (Array.isArray(value) ? value.length : value) {
         filterSearchParams.append(key, value)
       }
     }
-    let filterString = filterSearchParams.toString()
-    dispatch(addSavedFilters({ at: filterString }))
-  }
+    let filterString = filterSearchParams.toString();
+    dispatch(addSavedFilters({ at: filterString }));
+  };
 
   useEffect(() => {
-    if (addStatus === 'completed') {
-      toast.success('Saved')
+    if (addStatus === "completed") {
+      toast.success("Saved");
+      setTimeout(dispatch(resetAddStatus()), 3000);
+    } else if (addStatus === "failed") {
+      toast.error("Unable to save");
       setTimeout(dispatch(resetAddStatus()), 3000);
     }
-    else if (addStatus === 'failed') {
-      toast.error('Unable to save')
-      setTimeout(dispatch(resetAddStatus()), 3000);
-    }
-  }, [addStatus])
+  }, [addStatus]);
 
   const handleClearAll = () => {
-    clearAllFilters()
-    setSortBy('Latest')
-    minAmountRef.current.value = ''
-    maxAmountRef.current.value = ''
-    setSearchKeyword('')
-    setSelectedMenuOption('family head')
-  }
+    clearAllFilters();
+    setSortBy("Latest");
+    minAmountRef.current.value = "";
+    maxAmountRef.current.value = "";
+    setSearchKeyword("");
+    setSelectedMenuOption("family head");
 
-  const toggleListVisiblilty = () => { setIsFilterListVisible(prev => !prev) }
+    setIsRelativeActive(false);
+    setRelativeDateFilter({ direction: "", number: "", unit: "" });
+    setRelativeRange(null);
+  };
+
+  const toggleListVisiblilty = () => {
+    setIsFilterListVisible((prev) => !prev);
+  };
 
   const handleClickOutside = (e) => {
-    if (!listRef?.current?.contains(e.target) && viewListBtn.current !== e.target) {
+    if (
+      !listRef?.current?.contains(e.target) &&
+      viewListBtn.current !== e.target
+    ) {
       setIsFilterListVisible(false);
     }
   };
   useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [])
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   useEffect(() => {
     if (searchKeyword)
-      updateFilters({ ...filters, searchBy: selectedMenuOption })
-  }, [selectedMenuOption])
+      updateFilters({ ...filters, searchBy: selectedMenuOption });
+  }, [selectedMenuOption]);
 
   return (
     <div className="flex flex-col text-sm text-gray-700">
       <div className="flex justify-start items-center flex-wrap gap-2">
-        <p className='text-gray-700 font-medium text-lg'>Filters</p>
-        {filterConfig.saveFilter && <div className='relative border rounded border-blue-300 flex h-6'>
-          <button ref={viewListBtn} title='saved filters' onClick={toggleListVisiblilty} className={`px-1 ${isFilterListVisible ? 'bg-blue-200' : ''} hover:bg-blue-200`}><MdFilterList className='text-blue-800 text-base' /></button>
-          <div className='h-6 border-s border-s-blue-300'></div>
-          <button
-            title='save filter'
-            onClick={handleSaveCurrentFilter}
-            className='px-1 hover:bg-blue-200'
-          ><FiSave className='text-blue-700 text-base font-light' />
-          </button>
+        <p className="text-gray-700 font-medium text-lg">Filters</p>
+        {filterConfig.saveFilter && (
+          <div className="relative border rounded border-blue-300 flex h-6">
+            <button
+              ref={viewListBtn}
+              title="saved filters"
+              onClick={toggleListVisiblilty}
+              className={`px-1 ${isFilterListVisible ? "bg-blue-200" : ""
+                } hover:bg-blue-200`}
+            >
+              <MdFilterList className="text-blue-800 text-base" />
+            </button>
+            <div className="h-6 border-s border-s-blue-300"></div>
+            <button
+              title="save filter"
+              onClick={handleSaveCurrentFilter}
+              className="px-1 hover:bg-blue-200"
+            >
+              <FiSave className="text-blue-700 text-base font-light" />
+            </button>
 
-          {isFilterListVisible && <ul ref={listRef} className='absolute p-3 z-10 shadow-md rounded-lg -left-16 md:-left-2 top-[calc(100%+4px)] bg-white border flex flex-col gap-3 max-w-[calc(97vw)] md:max-w-[calc(100vw-280px)] xl:max-w-[992px] overflow-x-auto'>{
-            all.filters?.map((encodedString, index) => {
-              let searchParams = new URLSearchParams(encodedString)
-              let keys = searchParams.keys().toArray()
-              return (
-                <li
-                  key={index}
-                  role='button'
-                  onClick={() => { dispatch(setActiveAll(index)); dispatch(updateActiveSavedFilters({ atIdx: index })) }}
-                  className={`${all.active === index ? 'bg-blue-50 border-blue-300' : ' border-gray-200'}  flex gap-1 items-center p-2 rounded-md border w-max md:w-max xl:w-full`}
-                >{
-                    keys.map(key => {
-                      return (<span key={key} className='relative'>
-                        <span className={`text-gray-600 text-[.65rem] p-px px-[2px] leading-3 rounded  absolute -top-[50%] translate-y-1/2 left-2 text-nowrap ${all.active === index ? 'bg-blue-50' : 'bg-white'}`}>{filterKeyMap[key] || key}</span>
-                        <span className='border text-gray-800 min-w-28 text-sm text-center inline-block text-nowrap rounded border-indigo-200 px-2 py-1'>{key === 'sort' ? reverseSortMap.get(searchParams.get(key)) : searchParams.get(key)}</span>
-                      </span>)
-                    })
-                  }
-                </li>
-              )
-            })
-          }</ul>}
-        </div>}
+            {isFilterListVisible && (
+              <ul
+                ref={listRef}
+                className="absolute p-3 z-10 shadow-md rounded-lg -left-16 md:-left-2 top-[calc(100%+4px)] bg-white border flex flex-col gap-3 max-w-[calc(97vw)] md:max-w-[calc(100vw-280px)] xl:max-w-[992px] overflow-x-auto"
+              >
+                {all.filters?.map((encodedString, index) => {
+                  let searchParams = new URLSearchParams(encodedString);
+                  let keys = searchParams.keys().toArray();
+                  return (
+                    <li
+                      key={index}
+                      role="button"
+                      onClick={() => {
+                        dispatch(setActiveAll(index));
+                        dispatch(updateActiveSavedFilters({ atIdx: index }));
+                      }}
+                      className={`${all.active === index
+                        ? "bg-blue-50 border-blue-300"
+                        : " border-gray-200"
+                        }  flex gap-1 items-center p-2 rounded-md border w-max md:w-max xl:w-full`}
+                    >
+                      {keys.map((key) => {
+                        return (
+                          <span key={key} className="relative">
+                            <span
+                              className={`text-gray-600 text-[.65rem] p-px px-[2px] leading-3 rounded  absolute -top-[50%] translate-y-1/2 left-2 text-nowrap ${all.active === index ? "bg-blue-50" : "bg-white"
+                                }`}
+                            >
+                              {filterKeyMap[key] || key}
+                            </span>
+                            <span className="border text-gray-800 min-w-28 text-sm text-center inline-block text-nowrap rounded border-indigo-200 px-2 py-1">
+                              {key === "sort"
+                                ? reverseSortMap.get(searchParams.get(key))
+                                : searchParams.get(key)}
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
 
-        <div className='flex items-center bg-blue-100 p-1 px-2 gap-2 rounded-md'>
-          <span className='text-[10px] leading-tight text-gray-500 '>Results</span>
-          <span className='font-medium text-blue-800'>{results}</span>
+        <div className="flex items-center bg-blue-100 p-1 px-2 gap-2 rounded-md">
+          <span className="text-[10px] leading-tight text-gray-500 ">
+            Results
+          </span>
+          <span className="font-medium text-blue-800">{results}</span>
         </div>
-        <div className='flex items-center bg-green-100 p-1 px-2 gap-2 rounded-md me-auto'>
-          <span className='text-[10px] leading-tight text-gray-500 '>Amount</span>
-          <span className='font-medium text-green-800'>₹ {Number(aum).toLocaleString('en-IN', {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2
-          })}</span>
+        <div className="flex items-center bg-green-100 p-1 px-2 gap-2 rounded-md me-auto">
+          <span className="text-[10px] leading-tight text-gray-500 ">
+            Amount
+          </span>
+          <span className="font-medium text-green-800">
+            ₹{" "}
+            {Number(aum).toLocaleString("en-IN", {
+              minimumFractionDigits: 0,
+              maximumFractionDigits: 2,
+            })}
+          </span>
         </div>
-
 
         <div className="mx-3 flex items-center text-sm border rounded-md focus-within:ring-2 focus-within:ring-blue-500">
           <select
             value={selectedMenuOption}
             onChange={(e) => setSelectedMenuOption(e.target.value)}
-            className={'bg-gray-50 h-full text-sm focus:outline-none p-1 rounded-s-md border-e hover:bg-gray-100'}
+            className={
+              "bg-gray-50 h-full text-sm focus:outline-none p-1 rounded-s-md border-e hover:bg-gray-100"
+            }
           >
             <option value="family head">Family Head</option>
             <option value="investor name">Investor Name</option>
@@ -206,12 +297,15 @@ function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, fil
             type="text"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             placeholder="Search Keywords"
             className="ms-2 mx-1 w-full text-sm focus:outline-none"
           />
 
-          <button onClick={handleSearch} className="rounded-e-md h-full p-2 hover:bg-gray-50">
+          <button
+            onClick={handleSearch}
+            className="rounded-e-md h-full p-2 hover:bg-gray-50"
+          >
             <FaSearch />
           </button>
         </div>
@@ -220,161 +314,304 @@ function FiltersBar({ filters, updateFilters, clearAllFilters, results, aum, fil
           list={sortOptions}
           selectedValue={sortBy}
           updateSelected={(value) => setSortBy(value)}
-          width='200px'
+          width="200px"
         />
-        <button title='Clear all filters' onClick={handleClearAll} className='rounded-md border border-red-100 py-1 px-2 hover:border-red-500 hover:text-red-500'>Clear all</button>
+        <button
+          title="Clear all filters"
+          onClick={handleClearAll}
+          className="rounded-md border border-red-100 py-1 px-2 hover:border-red-500 hover:text-red-500"
+        >
+          Clear all
+        </button>
       </div>
       <div className="flex items-center gap-x-2 gap-y-2 my-3 text-sm text-gray-700 flex-wrap">
-        {filterConfig.amount && <div title='Amount' className="flex bg-white items-center rounded-md border">
-          <span className='text-base text-gray-500 px-1'><MdCurrencyRupee /></span>
-          <input
-            ref={minAmountRef}
-            type="number"
-            name="minAmount"
-            id="filter-min-amount"
-            placeholder='Min'
-            title='Min amount'
-            className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center hover:bg-gray-100 placeholder:text-gray-500 ${!filters.minAmount ? 'text-gray-500' : 'text-blue-600'}`}
-            onBlur={handleMinAmountChange}
-          />
-          <div className='h-7 border-s'></div>
-          <input
-            ref={maxAmountRef}
-            type="number"
-            name="maxAmount"
-            id="filter-max-amount"
-            placeholder='Max'
-            title='Max amount'
-            className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center rounded-e-md hover:bg-gray-100 placeholder:text-gray-500 ${!filters.maxAmount ? 'text-gray-500' : 'text-blue-600'}`}
-            onBlur={handleMaxAmountChange}
-          />
-        </div>}
-        {filterConfig.date && <div className="flex bg-white items-center rounded-md border">
-          <span className='text-xl ps-px'><CiCalendarDate /></span>
-
-          <label
-            htmlFor="min-date"
-            className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center hover:bg-gray-100 ${!filters.minDate ? 'text-gray-500' : 'text-blue-600'}`}
-          >{filters.minDate ? formatDateDDShortMonthNameYY(filters.minDate) : 'From'}
+        {filterConfig.amount && (
+          <div
+            title="Amount"
+            className="flex bg-white items-center rounded-md border"
+          >
+            <span className="text-base text-gray-500 px-1">
+              <MdCurrencyRupee />
+            </span>
             <input
-              type="date"
-              name="minDate"
-              id="min-date"
-              className='text-xs absolute left-0 -z-10'
-              value={filters.minDate}
-              onChange={handleFilterChange}
-              onFocus={(e) => e.target.showPicker()}
+              ref={minAmountRef}
+              type="number"
+              name="minAmount"
+              id="filter-min-amount"
+              placeholder="Min"
+              title="Min amount"
+              className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center hover:bg-gray-100 placeholder:text-gray-500 ${!filters.minAmount ? "text-gray-500" : "text-blue-600"
+                }`}
+              onBlur={handleMinAmountChange}
             />
-          </label>
-          <div className='h-7 border-s'></div>
-          <label
-            htmlFor="max-date"
-            className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center rounded-e-md hover:bg-gray-100 ${!filters.maxDate ? 'text-gray-500' : 'text-blue-600'}`}
-          >{filters.maxDate ? formatDateDDShortMonthNameYY(filters.maxDate) : 'To'}
+            <div className="h-7 border-s"></div>
             <input
-              type="date"
-              name="maxDate"
-              id="max-date"
-              className='text-xs absolute right-px -z-10'
-              value={filters.maxDate}
-              onChange={handleFilterChange}
-              onFocus={(e) => e.target.showPicker()}
+              ref={maxAmountRef}
+              type="number"
+              name="maxAmount"
+              id="filter-max-amount"
+              placeholder="Max"
+              title="Max amount"
+              className={`bg-transparent focus:bg-gray-100 focus:outline-none text-sm w-[76px] p-1 text-center rounded-e-md hover:bg-gray-100 placeholder:text-gray-500 ${!filters.maxAmount ? "text-gray-500" : "text-blue-600"
+                }`}
+              onBlur={handleMaxAmountChange}
             />
-          </label>
-        </div>}
+          </div>
+        )}
+        {filterConfig.date && (
+          <div className="flex bg-white items-center rounded-md border">
+            <span className="text-xl ps-px">
+              <CiCalendarDate />
+            </span>
 
-        {filterConfig.type && <select
-          name="type"
-          id="type"
-          value={filters.type}
-          onChange={handleFilterChange}
-          className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.type ? 'text-gray-500' : 'text-blue-600'}`}
+            <label
+              htmlFor="min-date"
+              className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center hover:bg-gray-100 ${!filters.minDate ? "text-gray-500" : "text-blue-600"
+                }`}
+            >
+              {filters.minDate
+                ? formatDateDDShortMonthNameYY(filters.minDate)
+                : "From"}
+              <input
+                type="date"
+                name="minDate"
+                id="min-date"
+                className="text-xs absolute left-0 -z-10"
+                value={filters.minDate}
+                onChange={handleFilterChange}
+                onFocus={(e) => e.target.showPicker()}
+              />
+            </label>
+            <div className="h-7 border-s"></div>
+            <label
+              htmlFor="max-date"
+              className={`relative focus-within:bg-gray-100 text-sm w-[84px] p-1 text-center rounded-e-md hover:bg-gray-100 ${!filters.maxDate ? "text-gray-500" : "text-blue-600"
+                }`}
+            >
+              {filters.maxDate
+                ? formatDateDDShortMonthNameYY(filters.maxDate)
+                : "To"}
+              <input
+                type="date"
+                name="maxDate"
+                id="max-date"
+                className="text-xs absolute right-px -z-10"
+                value={filters.maxDate}
+                onChange={handleFilterChange}
+                onFocus={(e) => e.target.showPicker()}
+              />
+            </label>
+          </div>
+        )}
+
+        <RelativeDateModal
+          isOpen={isRelativeModalOpen}
+          onClose={() => setIsRelativeModalOpen(false)}
+          onApply={() => {
+            const now = new Date();
+            const number = parseInt(relativeDateFilter.number);
+            const { direction, unit } = relativeDateFilter;
+
+            if (!number || !direction || !unit) {
+              console.warn("⚠️ Invalid relative filter data. Aborting apply.");
+              return;
+            }
+
+            let fromDate = new Date(now);
+            let toDate = new Date(now);
+
+            // relative filter logic
+            if (direction === "next") {
+              fromDate.setDate(fromDate.getDate() + 1); // Exclude today
+
+              if (unit === "day") {
+                toDate = new Date(fromDate);
+                toDate.setDate(toDate.getDate() + (number - 1));
+              } else if (unit === "month") {
+                toDate = new Date(fromDate);
+                toDate.setMonth(toDate.getMonth() + number);
+                toDate.setDate(toDate.getDate() - 1);
+              } else if (unit === "year") {
+                toDate = new Date(fromDate);
+                toDate.setFullYear(toDate.getFullYear() + number);
+                toDate.setDate(toDate.getDate() - 1);
+              }
+
+            } else if (direction === "last") {
+              //  Include today
+              toDate = new Date(now); // today
+
+              if (unit === "day") {
+                fromDate = new Date(toDate);
+                fromDate.setDate(fromDate.getDate() - number + 1);
+              } else if (unit === "month") {
+                fromDate = new Date(toDate);
+                fromDate.setMonth(fromDate.getMonth() - number);
+              } else if (unit === "year") {
+                fromDate = new Date(toDate);
+                fromDate.setFullYear(fromDate.getFullYear() - number);
+              }
+
+            } else if (direction === "prev") {
+              // ✅ Exclude today
+              toDate = new Date(now);
+              toDate.setDate(toDate.getDate() - 1);
+
+              if (unit === "day") {
+                fromDate = new Date(toDate);
+                fromDate.setDate(toDate.getDate() - number + 1);
+              } else if (unit === "month") {
+                // ✅ Move back N months from today
+                const start = new Date(now);
+                start.setMonth(start.getMonth() - number);
+                start.setDate(now.getDate());
+                fromDate = start;
+
+              } else if (unit === "year") {
+                // ✅ Move back N years from today
+                const start = new Date(now);
+                start.setFullYear(start.getFullYear() - number);
+                start.setDate(now.getDate());
+                fromDate = start;
+              }
+            } else {
+              console.error("❌ Invalid direction in relative filter");
+              return;
+            }
+
+            const format = (d) => d.toISOString().split("T")[0];
+            const minDate = format(fromDate);
+            const maxDate = format(toDate);
+
+            updateFilters({
+              ...filters,
+              minDate,
+              maxDate
+            });
+
+            setRelativeRange(relativeDateFilter); // for display in button
+            setIsRelativeActive(true);
+            setIsRelativeModalOpen(false);
+            setRelativeDateFilter({ direction: "", number: "", unit: "" }); // optional reset
+          }}
+
+          filter={relativeDateFilter}
+          setFilter={setRelativeDateFilter}
+        />
+
+        <button
+          onClick={() => setIsRelativeModalOpen(true)}
+          className={`rounded-md border py-1 px-2 flex items-center gap-1 ${isRelativeActive ? "border-2 border-blue-500 text-blue-700 bg-blue-50" : "border-blue-200 hover:border-blue-500 hover:text-blue-700"
+            }`}
         >
-          {typeOptions?.map(item => (
-            <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "Type"}</option>
-          ))}
-        </select>}
+          <CiCalendarDate />
+          {
+            relativeRange
+              ? `${capitalize(relativeRange.direction)} ${relativeRange.number} ${capitalize(relativeRange.unit)}${relativeRange.number > 1 ? "s" : ""}`
+              : "Relative Date"
+          }
+        </button>
+
+        {filterConfig.type && (
+          <MultiSelectMenu
+            selectedValues={filters.type}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "type", value: item } })
+            }
+            list={typeOptions}
+            defaultEmptyName="Type"
+            width="160px"
+          />
+        )}
+
 
         <SearchSelectMenu
           selectedValue={filters.amcName}
-          updateSelected={(item) => { handleFilterChange({ target: { name: 'amcName', value: item } }) }}
+          updateSelected={(item) => {
+            handleFilterChange({ target: { name: "amcName", value: item } });
+          }}
           list={amcOptions}
-          defaultEmptyName='AMC Name'
+          defaultEmptyName="AMC Name"
         />
 
         <SearchSelectMenu
           selectedValue={filters.schemeName}
-          updateSelected={(item) => { handleFilterChange({ target: { name: 'schemeName', value: item } }) }}
+          updateSelected={(item) => {
+            handleFilterChange({ target: { name: "schemeName", value: item } });
+          }}
           list={schemeOptions}
-          defaultEmptyName='Scheme Name'
+          defaultEmptyName="Scheme Name"
         />
 
-        {filterConfig.relationshipManager && <select
-          name="rmName"
-          id="rm-name"
-          value={filters.rmName}
-          onChange={handleFilterChange}
-          className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.rmName ? 'text-gray-500' : 'text-blue-600'}`}
-        >
-          <option value="" className="text-gray-500">RM Name</option>
-          {rmNameOptions?.map(item => (
-            <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "RM Name"}</option>
-          ))}
-        </select>}
-
-        {filterConfig.serviceManager && <select
-          name="smName"
-          id="sm-name"
-          value={filters.smName}
-          onChange={handleFilterChange}
-          className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.smName ? 'text-gray-500' : 'text-blue-600'}`}
-        >
-          {smNameOptions?.map(item => (
-            <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "SM Name"}</option>
-          ))}
-        </select>}
-
-        {filterConfig.status && <MultiSelectMenu
-          selectedValues={filters.status}
-          updateSelectedValues={(item) => { handleFilterChange({ target: { name: 'status', value: item } }) }}
-          list={statusOptions}
-          defaultEmptyName='Status'
+        {filterConfig.relationshipManager && <MultiSelectMenu
+          selectedValues={filters.rmName}
+          updateSelectedValues={(item) => handleFilterChange({ target: { name: 'rmName', value: item } })}
+          list={rmNameOptions}
+          defaultEmptyName='RM Name'
         />}
 
-        {filterConfig.reconcileStatus && <MultiSelectMenu
-          selectedValues={filters.reconcileStatus}
-          updateSelectedValues={(item) => { handleFilterChange({ target: { name: 'reconcileStatus', value: item } }) }}
-          list={reconcileStatusOptions}
-          defaultEmptyName='Reconcile Status'
-        />}
+        {filterConfig.serviceManager && (
+          <MultiSelectMenu
+            selectedValues={Array.isArray(filters.smName) ? filters.smName : []}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "smName", value: item } })
+            }
+            list={smNameOptions} // Coming from backend, same as before
+            defaultEmptyName="SM Name"
+             width="200px"
+          />
+        )}
 
-        {filterConfig.trxFor && <select
-          name="transactionFor"
-          id="transactionFor"
-          value={filters.transactionFor}
-          onChange={handleFilterChange}
-          className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.transactionFor ? 'text-gray-500' : 'text-blue-600'}`}
-        >
-          {forOptions?.map(item => (
-            <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "Transaction For"}</option>
-          ))}
-        </select>}
+        {filterConfig.status && (
+          <MultiSelectMenu
+            selectedValues={filters.status}
+            updateSelectedValues={(item) => {
+              handleFilterChange({ target: { name: "status", value: item } });
+            }}
+            list={statusOptions}
+            defaultEmptyName="Status"
+          />
+        )}
 
-        {filterConfig.approvalStatus && <select
-          name="approvalStatus"
-          id="approvalStatus"
-          value={filters.approvalStatus}
-          onChange={handleFilterChange}
-          className={`px-2 py-1 text-sm rounded-md border focus:outline-blue-500 ${!filters.approvalStatus ? 'text-gray-500' : 'text-blue-600'}`}
-        >
-          {approvalStatusOptions?.map(item => (
-            <option key={item} value={item} className={`${!item ? 'text-gray-500' : 'text-gray-700'}`}>{item || "Approval List"}</option>
-          ))}
-        </select>}
+        {filterConfig.reconcileStatus && (
+          <MultiSelectMenu
+            selectedValues={filters.reconcileStatus}
+            updateSelectedValues={(item) => {
+              handleFilterChange({
+                target: { name: "reconcileStatus", value: item },
+              });
+            }}
+            list={reconcileStatusOptions}
+            defaultEmptyName="Reconcile Status"
+          />
+        )}
+
+        {filterConfig.trxFor && (
+          <MultiSelectMenu
+            selectedValues={Array.isArray(filters.transactionFor) ? filters.transactionFor : []}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "transactionFor", value: item } })
+            }
+            list={forOptions}
+            defaultEmptyName="Transaction For"
+             width="180px"
+          />
+        )}
+
+        {filterConfig.approvalStatus && (
+          <MultiSelectMenu
+            selectedValues={Array.isArray(filters.approvalStatus) ? filters.approvalStatus : []}
+            updateSelectedValues={(item) =>
+              handleFilterChange({ target: { name: "approvalStatus", value: item } })
+            }
+            list={approvalStatusOptions}
+            defaultEmptyName="Approval List"
+          />
+        )}
 
       </div>
     </div>
-  )
+  );
 }
 
 export default FiltersBar;

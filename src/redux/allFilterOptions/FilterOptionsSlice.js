@@ -8,7 +8,6 @@ const initialState = {
   rmNameList: [''],
   smNameList: [''],
   typeList: [
-    "",
     "SIP",
     "STP",
     "SWP",
@@ -18,7 +17,7 @@ const initialState = {
   ],
   statusList: transactionStatusList,
   approvalStatusList,
-  transactionForList: ["", 'Registration', 'Pause', 'Cancellation'],
+  transactionForList: ['Registration', 'Pause', 'Cancellation'],
   status: 'idle', // pending | failed | completed
   error: null
 }

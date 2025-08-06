@@ -62,8 +62,8 @@ function AssignSmModal({
             value={serviceManager}
             onChange={(e) => setServiceManager(e.target.value)}
           >{
-              smNameList.map(option =>
-                <option value={option} selected={option === serviceManager}>{option || 'select'}</option>
+              smNameList.map(option => 
+                <option key={option} value={option} selected={option === serviceManager}>{option || 'select'}</option>
               )
             }</select>
         </div>

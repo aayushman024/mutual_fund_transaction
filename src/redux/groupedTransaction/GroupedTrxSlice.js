@@ -5,7 +5,8 @@ const initialState = {
   data: [],
   error: null,
   isLoading: false,
-  assignStatus: 'idle' // pending | failed | completed
+  assignStatus: 'idle', // pending | failed | completed
+  showAllDateTrans: false
 }
 const groupedTrxSlice = createSlice({
   name: 'groupedTransactions',
@@ -14,6 +15,9 @@ const groupedTrxSlice = createSlice({
     resetGroupedTransanction: (state) => initialState,
     resetError: (state) => {state.error = null},
     resetAssignStatus: (state) => {state.assignStatus = 'idle'},
+    setshowAllDateTrans: (state, action) => {
+      state.showAllDateTrans = action.payload;
+    },
   },
   extraReducers(builder) {
     builder.addCase(getGroupedTransactions.pending, (state) => {
@@ -52,5 +56,5 @@ const groupedTrxSlice = createSlice({
   }
 })
 
-export const { resetAssignStatus, resetError } = groupedTrxSlice.actions
+export const { resetAssignStatus, resetError, setshowAllDateTrans } = groupedTrxSlice.actions
 export default groupedTrxSlice.reducer

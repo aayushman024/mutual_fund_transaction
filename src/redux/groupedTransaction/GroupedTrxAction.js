@@ -1,12 +1,18 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 
 export const getGroupedTransactions = createAsyncThunk('groupedTrx/get',
-  async ({smFilter, searchBy, searchKey}, {rejectWithValue}) => {
+  async ({smFilter, searchBy, searchKey, smName, showAllDateTrans }, {rejectWithValue}) => {
     let searchParams = new URLSearchParams()
     if(smFilter){searchParams.append('smFilter', smFilter)}
     if(searchBy){searchParams.append('searchBy', searchBy)}
     if(searchKey){searchParams.append('searchKey', searchKey)}
-
+    if (showAllDateTrans !== undefined) {
+      searchParams.append('showAllDateTrans', showAllDateTrans);
+    }
+    // append all selected SM names to the query
+    if (smName && Array.isArray(smName) && smName.length > 0) {
+      smName.forEach(name => searchParams.append('smName', name));
+    }
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/group-by-fhrm?${searchParams}`, {
         method: 'GET',

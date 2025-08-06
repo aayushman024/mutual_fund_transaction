@@ -7,26 +7,32 @@ import Loader from '../components/Loader';
 import { formatDate } from '../utils/formatDate';
 import Header from '../components/Header';
 import AssignSmModal from '../components/AssignSmModal';
-// import { getSMNames } from '../redux/allFilterOptions/FilterOptionsAction';
 import toast, { Toaster } from 'react-hot-toast';
 import { LuListTodo, LuUserCheck2 } from 'react-icons/lu';
 import { MdOutlineCheckBoxOutlineBlank } from 'react-icons/md';
 import { RiExpandUpDownFill } from 'react-icons/ri';
-import { resetAssignStatus, resetError } from '../redux/groupedTransaction/GroupedTrxSlice';
+import { resetAssignStatus, resetError, setshowAllDateTrans } from '../redux/groupedTransaction/GroupedTrxSlice';
 import { FaSearch } from 'react-icons/fa';
 import { fetchSMNamesFromZoho } from '../redux/allFilterOptions/FilterOptionsAction';
+import MultiSelectMenu from '../components/MultiSelectMenu';
+import ToggleButton from '../components/ToggleButton';
 
 const Pending = () => {
     const [itemToUpdate, setItemToUpdate] = useState({ _id: null, familyHead: null, relationshipManager: null })
     const [isSmModalOpen, setIsSmModalOpen] = useState(false)
     const [searchParams, setSearchParams] = useSearchParams()
-    const activeTab = searchParams.get('tab')
+    const activeTab = searchParams.get('tab') || 'my';
     const dispatch = useDispatch()
     const { isLoading, error, assignStatus, data } = useSelector((state) => state.groupedTransactions)
     const [searchBy, setSearchBy] = useState('family head');
+    const [selectedSMs, setSelectedSMs] = useState([]);
     const [searchKeyword, setSearchKeyword] = useState('');
     // const [filters, setFilters] = useState(initialFilters);
     // const [openDropdown, setOpenDropdown] = useState({});
+
+    // toggle state
+    const showAllDateTrans = useSelector((state) => state.groupedTransactions.showAllDateTrans);
+
     const {
         smNameList,
         status: fetchSmListStatus,
@@ -34,17 +40,28 @@ const Pending = () => {
     } = useSelector((state) => state.allFilterOptions)
     const navigate = useNavigate()
 
-    const { role } = useSelector(state => state.user.userData?.role)
-    // Permissions 
-    const canModifySm = ['operations senior', 'management', 'Administrator'].includes(role.toLowerCase())
-    const canAssignSm = ['operations senior', 'operations', 'management', 'Administrator'].includes(role.toLowerCase())
+    const { permissions = [] } = useSelector(state => state.user.userData);
 
-    // useEffect(() => {
-    //     dispatch(getSMNames())
-    //     if (!searchParams.has('tab')) {
-    //         setSearchParams({ 'tab': 'my' })
-    //     }
-    // }, [])
+    // permission keys
+    const canModifySm = permissions.includes('modify_service_manager');
+    const canAssignSm = permissions.includes('assign_service_manager');
+    const canSeePtFutureTransactions = permissions.includes('show_pt_future_transactions');
+
+    useEffect(() => {
+        dispatch(getGroupedTransactions({
+            smFilter: activeTab,
+            searchBy,
+            searchKey: searchKeyword,
+            smName: selectedSMs,
+            showAllDateTrans
+        }));
+    }, [showAllDateTrans]);
+
+    useEffect(() => {
+        if (!searchParams.has('tab')) {
+            setSearchParams({ 'tab': 'my' })
+        }
+    }, [])
 
     // Dispatch for SM Names API
     useEffect(() => {
@@ -52,22 +69,40 @@ const Pending = () => {
     }, [dispatch])
 
     useEffect(() => {
+        //fetch data on SM filter change
         dispatch(getGroupedTransactions({
-            smFilter: activeTab, 
-            searchBy, 
-            searchKey: searchKeyword
-        }))
-    }, [activeTab])
+            smFilter: activeTab,
+            searchBy,
+            searchKey: searchKeyword,
+            smName: selectedSMs,
+            showAllDateTrans
+        }));
+    }, [selectedSMs, activeTab, searchBy, searchKeyword, showAllDateTrans]);
+
 
     useEffect(() => {
-        if(searchKeyword){
+        if (searchKeyword) {
             dispatch(getGroupedTransactions({
-                smFilter: activeTab, 
-                searchBy, 
-                searchKey: searchKeyword
+                smFilter: activeTab,
+                searchBy,
+                searchKey: searchKeyword,
+                smName: selectedSMs,
+                showAllDateTrans
             }))
         }
     }, [searchBy])
+
+    useEffect(() => {
+        if (activeTab === 'all' && selectedSMs.length > 0) {
+            dispatch(getGroupedTransactions({
+                smFilter: activeTab,
+                searchBy,
+                searchKey: searchKeyword,
+                smName: selectedSMs,
+                showAllDateTrans
+            }));
+        }
+    }, [selectedSMs, activeTab]);
 
     useEffect(() => {
         if (error) {
@@ -109,13 +144,19 @@ const Pending = () => {
 
     const handleTabChange = (tabName) => {
         setSearchParams({ tab: tabName })
+        // Clear SM filter when tab changes
+        if (tabName !== 'all') {
+            setSelectedSMs([]);
+        }
     }
 
     const handleSearch = () => {
         dispatch(getGroupedTransactions({
-            smFilter: activeTab, 
-            searchBy, 
-            searchKey: searchKeyword
+            smFilter: activeTab,
+            searchBy,
+            searchKey: searchKeyword,
+            smName: selectedSMs,
+            showAllDateTrans
         }))
     };
 
@@ -140,80 +181,123 @@ const Pending = () => {
             style: {
                 fontSize: "0.9rem",
                 paddingBlock: "0.5rem"
+
             }
         }
+
+
     }
     const columns = [
         {
             name: "S No.",
-            selector: (row, index) => <div>{index + 1}</div>,
-            center: "true",
+            cell: (row, index) => (
+                <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                    {index + 1}
+                </div>
+            ),
+            center: true,
             maxWidth: '20px'
         },
         {
-            name: <div className='text-start'>Family Head</div>,
-            selector: row => <span title={row.familyHead}>{trimTo16letters(row.familyHead)}</span>,
-            center: "false",
-
-        },
-        {
-            name: <div className='text-start'>RM Name</div>,
-            selector: row => <span title={row.relationshipManager}>{trimTo16letters(row.relationshipManager)}</span>,
-            center: "false",
-
-        },
-        {
-            name: <div>Count</div>,
-            selector: row => row.count,
-            center: "true",
-            minWidth: "100px",
-
-        },
-        {
-            name: <div className=' text-center'>Pending Transactions</div>,
-            selector: row => <div className=' flex flex-col items-center gap-2'>
-                <div className='  flex gap-1 justify-center overflow-auto'>
-                    <p className=' bg-[#f0f8f0] text-green-700 rounded-md p-2 font-semibold text-xs'>{row.totalPending}&nbsp;TC</p>
-                    <p className=' bg-[#EFF3FE] text-[#3C32E1] rounded-md p-2 font-semibold text-xs'>{row.sysPending}&nbsp;S</p>
-                    <p className=' bg-[#FEFBE8] text-[#F29800] rounded-md p-2 font-semibold text-xs'>{row.purchRedempPending}&nbsp;PR</p>
-                    <p className=' bg-[#FDF1F1] text-[#F53D59] rounded-md p-2 font-semibold text-xs'>{row.switchPending}&nbsp;SW</p>
+            name: "Family Head",
+            cell: (row) => (
+                <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }} title={row.familyHead}>
+                    {trimTo16letters(row.familyHead)}
                 </div>
-            </div>,
-            center: "true",
-            minWidth: "208px",
+            ),
+            center: false
         },
         {
-            name: <div>SM Name</div>,
-            selector: (row, index) => <div>{
-                row.serviceManager ?
-                    canModifySm ? <div role='button' className='rounded-md border flex items-center py-[2px] hover:border-blue-300 hover:text-blue-600' onClick={() => handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager, row.serviceManager)}>
-                        <span className='px-1'>{trimTo16letters(row.serviceManager)}</span>
-                        <RiExpandUpDownFill className='text-xl px-1' />
-                    </div> :
-                        <div title={row.serviceManager}>{trimTo16letters(row.serviceManager)}</div>
-                    : <button
+            name: "RM Name",
+            cell: (row) => (
+                <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }} title={row.relationshipManager}>
+                    {trimTo16letters(row.relationshipManager)}
+                </div>
+            ),
+            center: false
+        },
+        {
+            name: "Count",
+            cell: (row) => (
+                <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                    {row.count}
+                </div>
+            ),
+            center: true,
+            minWidth: "100px"
+        },
+        {
+            name: "Pending Transactions",
+            cell: (row) => (
+                <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }} className='flex flex-col items-center gap-2'>
+                    <div className='flex gap-1 justify-center overflow-auto'>
+                        <p className='bg-[#f0f8f0] text-green-700 rounded-md p-2 font-semibold text-xs'>{row.totalPending} TC</p>
+                        <p className='bg-[#EFF3FE] text-[#3C32E1] rounded-md p-2 font-semibold text-xs'>{row.sysPending} S</p>
+                        <p className='bg-[#FEFBE8] text-[#F29800] rounded-md p-2 font-semibold text-xs'>{row.purchRedempPending} PR</p>
+                        <p className='bg-[#FDF1F1] text-[#F53D59] rounded-md p-2 font-semibold text-xs'>{row.switchPending} SW</p>
+                    </div>
+                </div>
+            ),
+            center: true,
+            minWidth: "208px"
+        },
+        {
+            name: "SM Name",
+            cell: (row, index) => (
+                row.serviceManager ? (
+                    canModifySm ? (
+                        <div
+                            role='button'
+                            className='rounded-md border flex items-center py-[2px] hover:border-blue-300 hover:text-blue-600'
+                            onClick={(e) => {
+                                e.stopPropagation(); // Prevent row click
+                                handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager, row.serviceManager);
+                            }}
+                        >
+                            <span className='px-1'>{trimTo16letters(row.serviceManager)}</span>
+                            <RiExpandUpDownFill className='text-xl px-1' />
+                        </div>
+                    ) : (
+                        <div style={{ cursor: 'pointer' }} onClick={() => handlclick(row)} title={row.serviceManager}>
+                            {trimTo16letters(row.serviceManager)}
+                        </div>
+                    )
+                ) : (
+                    <button
+                        style={{ pointerEvents: 'auto' }}
                         disabled={!canAssignSm}
                         className='rounded-md px-3 py-1 text-sm border enabled:hover:border-blue-700 enabled:hover:bg-blue-600 disabled:bg-blue-300 bg-blue-500 text-gray-50'
-                        onClick={() => handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager)}
-                    >Assign SM
+                        onClick={(e) => {
+                            e.stopPropagation(); // Only assign, don’t navigate
+                            handleAssignSm(row._id, index + 1, row.familyHead, row.relationshipManager);
+                        }}
+                    >
+                        Assign SM
                     </button>
-            }</div>,
-            center: "true",
+                )
+            ),
+            center: true,
             minWidth: '200px'
         },
         {
-            name: <div className='text-center'>Execution date</div>,
-            selector: row => formatDate(row.createdAt),
+            name: "Execution date",
+            cell: (row) => (
+                <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                    {formatDate(row.createdAt)}
+                </div>
+            ),
+            center: true,
             minWidth: "180px",
-            center: 'true',
             sortable: true
         }
-    ]
+    ];
+
 
     const handlclick = (row) => {
         let params = new URLSearchParams()
         params.append('smFilter', activeTab)
         if (row.familyHead) { params.append('fh', row.familyHead) }
+        params.append('showAllDateTrans', showAllDateTrans);
         navigate(`details?${params.toString()}`)
     }
 
@@ -224,18 +308,48 @@ const Pending = () => {
             </div>
             <div className="table-section h-[88vh] bg-[#F8FAFC] flex justify-center p-3">
                 <div className='relative inner-section bg-white rounded-md  h-full w-full md:w-[87vw] lg:w-[90vw]  '>
-                    <div className='flex justify-start p-2 px-3'>
-                        <h3 className='h-10 p-2 bg-white'>Transaction Details</h3>
-                        <div className="ms-auto hidden md:flex items-center text-sm border h-11 me-4">
-                                <select
-                                    value={searchBy}
-                                    onChange={(e) => setSearchBy(e.target.value)}
-                                    className={'bg-gray-50 h-full text-sm focus:outline-none p-1'}
-                                >
-                                    <option value="family head">Family Head</option>
-                                    <option value="investor name">Investor Name</option>
-                                    <option value="PAN">PAN</option>
-                                </select>
+                    <div className='flex justify-start p-2 px-3 border-2 '>
+                        <h3 className='h-10 p-2'>Transaction Details</h3>
+                        <div className='flex items-center gap-3 ms-auto'>
+
+                        {/* Toggle button for all activeTabs and Particular permission*/}
+                        {canSeePtFutureTransactions && (
+                            <div className='text-gray-700 flex items-center py-1 border border-gray-200 rounded-md px-2 md:flex'>
+                                <ToggleButton
+                                    checked={showAllDateTrans}
+                                    onChange={() => dispatch(setshowAllDateTrans(!showAllDateTrans))
+                                    }
+                                    label="Include Future Transactions"
+                                />
+                            </div>
+                            )}
+
+                           {/* SM Filter - Only shown when activeTab is 'all' */}
+                        {activeTab === 'all' && (
+                            <div className={`flex items-center`}>
+                                <MultiSelectMenu
+                                    selectedValues={selectedSMs}
+                                    updateSelectedValues={(selected) => {
+                                        setSelectedSMs(selected);
+                                    }}
+                                    list={smNameList.filter(name => name && name.trim() !== '')}
+                                    defaultEmptyName="SM Name"
+                                    width="220px"
+                                />
+                            </div>
+                        )}
+
+                        {/* Family Head Search */}
+                        <div className={`hidden md:flex items-center text-sm border h-11`}>
+                            <select
+                                value={searchBy}
+                                onChange={(e) => setSearchBy(e.target.value)}
+                                className={'bg-gray-100 h-full text-sm focus:outline-none p-1'}
+                            >
+                                <option value="family head">Family Head</option>
+                                <option value="investor name">Investor Name</option>
+                                <option value="PAN">PAN</option>
+                            </select>
                             <div className='h-full border-l'></div>
                             <input
                                 type="text"
@@ -247,11 +361,12 @@ const Pending = () => {
                             />
 
                             <button onClick={handleSearch} className="cursor-pointer h-full p-2 hover:bg-gray-50">
-                                <FaSearch/>
+                                <FaSearch />
                             </button>
                         </div>
 
-                        <ul className="ms-auto md:ms-0 flex h-[42px] shadow shadow-blue-100">
+                        {/* Switch Tabs - All, My, Unassigned */}
+                        <ul className="md:ms-0 flex h-[42px] shadow shadow-blue-100">
 
                             <li className="relative">
                                 <input
@@ -308,32 +423,33 @@ const Pending = () => {
                                 </label>
                             </li>
                         </ul>
+                        </div>
                     </div>
 
                     <div className="mx-3 mb-2 md:hidden flex items-center text-sm border h-11">
-                                <select
-                                    value={searchBy}
-                                    onChange={(e) => setSearchBy(e.target.value)}
-                                    className={'bg-gray-50 h-full text-sm focus:outline-none p-1'}
-                                >
-                                    <option value="family head">Family Head</option>
-                                    <option value="investor name">Investor Name</option>
-                                    <option value="PAN">PAN</option>
-                                </select>
-                            <div className='h-full border-l'></div>
-                            <input
-                                type="text"
-                                value={searchKeyword}
-                                onChange={(e) => setSearchKeyword(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}  // Trigger search on Enter key
-                                placeholder="Search Keywords"
-                                className="ms-2 mx-1 w-full text-sm focus:outline-none"
-                            />
+                        <select
+                            value={searchBy}
+                            onChange={(e) => setSearchBy(e.target.value)}
+                            className={'bg-gray-50 h-full text-sm focus:outline-none p-1'}
+                        >
+                            <option value="family head">Family Head</option>
+                            <option value="investor name">Investor Name</option>
+                            <option value="PAN">PAN</option>
+                        </select>
+                        <div className='h-full border-l'></div>
+                        <input
+                            type="text"
+                            value={searchKeyword}
+                            onChange={(e) => setSearchKeyword(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}  // Trigger search on Enter key
+                            placeholder="Search Keywords"
+                            className="ms-2 mx-1 w-full text-sm focus:outline-none"
+                        />
 
-                            <button onClick={handleSearch} className="cursor-pointer h-full p-2 hover:bg-gray-50">
-                                <FaSearch/>
-                            </button>
-                        </div>
+                        <button onClick={handleSearch} className="cursor-pointer h-full p-2 hover:bg-gray-50">
+                            <FaSearch />
+                        </button>
+                    </div>
 
                     <div className='p-1'>
                         {isLoading ? <div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'><Loader /></div>
