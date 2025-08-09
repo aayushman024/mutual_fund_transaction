@@ -312,9 +312,10 @@ const Pending = () => {
                         <h3 className='h-10 p-2'>Transaction Details</h3>
                         <div className='flex items-center gap-3 ms-auto'>
 
-                        {/* Toggle button for all activeTabs and Particular permission*/}
+                        {/* Toggle button for all activeTabs with Particular permission*/}
                         {canSeePtFutureTransactions && (
-                            <div className='text-gray-700 flex items-center py-1 border border-gray-200 rounded-md px-2 md:flex'>
+                            <div className={`bg-gray-50 text-gray-700 flex items-center py-1 rounded-md px-2 md:flex
+                                ${showAllDateTrans ? 'border-2 border-blue-500' : 'border border-gray-200'} `}>
                                 <ToggleButton
                                     checked={showAllDateTrans}
                                     onChange={() => dispatch(setshowAllDateTrans(!showAllDateTrans))

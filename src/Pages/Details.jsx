@@ -34,6 +34,7 @@ import Dropdown from '../components/Dropdown';
 import { IoCheckmarkCircleOutline, IoEllipsisVerticalSharp } from 'react-icons/io5';
 import { kycStatusColorMap, transactionTypeColorMap, transactionTypeTextMap } from '../utils/map';
 import NoteDropdown from '../components/NoteDropdown';
+import { getCachedKycStatus, storeKycStatusInCache } from '../utils/kycCache';
 
 const initialCommonData = {
   investorName: '',
@@ -96,6 +97,22 @@ const Details = () => {
   const [kycLoading, setKycLoading] = useState({});
   const [kycStatus, setKycStatus] = useState({});
 
+  useEffect(() => {
+    const investors = (commonData?.investors || []).map(inv => {
+      if (typeof inv === 'string') {
+        const [pan, name] = inv.split('+');
+        return { pan, name };
+      }
+      return inv;
+    });
+
+    investors.forEach(({ pan }) => {
+      if (!kycStatus[pan] && pan && !kycLoading[pan]) {
+        handleGetKycStatus(pan);
+      }
+    });
+  }, [commonData.investors]);
+
   // Permissions
   // const canModifyExecutionDate = ['mutual funds senior', 'mutual funds'].includes(role.toLowerCase())
   // const canModifyTransactions = ['operations senior', 'operations', 'management', 'administrator'].includes(role.toLowerCase())
@@ -120,7 +137,7 @@ const Details = () => {
     let fh = searchParams.get('fh');
     // let rm = searchParams.get('rm');
     let smFilter = searchParams.get('smFilter');
-    dispatch(getTransactionsFilterByFh({ fh, smFilter, showAllDateTrans  }))
+    dispatch(getTransactionsFilterByFh({ fh, smFilter, showAllDateTrans }))
   }, [])
 
   // side effects to handle fetch errors 
@@ -593,15 +610,37 @@ const Details = () => {
   }, [orderIdStatus, noteUpdateStatus, linkGenerateStatus, error])
 
   const handleGetKycStatus = async (pan) => {
-    setKycLoading(prevState => ({ ...prevState, [pan]: true }));
-    const result = await fetchKycStatus(pan);
-    setKycLoading(prevState => ({ ...prevState, [pan]: false }));
+  if (!pan) return;
+  setKycLoading(prev => ({ ...prev, [pan]: true }));
 
-    if (result && result.Status) {
-      let status = result.Status.slice(4);
-      setKycStatus(prevState => ({ ...prevState, [pan]: status }));
+  try {
+    // 1️⃣ Check cache
+    const cachedStatus = await getCachedKycStatus(pan);
+
+    if (cachedStatus) {
+      setKycStatus(prev => ({ ...prev, [pan]: cachedStatus }));
+    } else {
+      // 2️⃣ Fetch from API
+        const result = await fetchKycStatus(pan);
+
+        if (result && result.Status) {
+          const status = result.Status.startsWith("KYC ")
+            ? result.Status.slice(4).trim()
+            : result.Status;
+
+          setKycStatus(prev => ({ ...prev, [pan]: status }));
+
+          // 3️⃣ Store in cache
+          await storeKycStatusInCache(pan, status);
+        }
+      }
+    } catch (err) {
+      console.error(`[ERROR] KYC check failed for ${pan}`, err);
+    } finally {
+      setKycLoading(prev => ({ ...prev, [pan]: false }));
     }
-  }
+  };
+
 
   const showLoading = (<div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'>
     <Loader />
@@ -663,14 +702,15 @@ const Details = () => {
                 return (
                   <li key={pan} className='flex gap-2 justify-between'>
                     <p className='text-sm'>{name}</p>
-                    {kycStatus[pan] ?
-                      <p className={`p-1 ${kycStatusColorMap[kycStatus[pan]?.trim()]} text-black text-xs h-fit rounded`}>{kycStatus[pan]}</p> :
-                      <button
-                        onClick={() => handleGetKycStatus(pan)}
-                        disabled={kycLoading[pan]}
-                        className='border border-blue-400 p-1 text-xs text-nowrap h-fit w-fit rounded text-blue-700'
-                      >{kycLoading[pan] ? 'Loading...' : 'KYC status'} 
-                      </button>
+                    {kycStatus[pan] ? (
+                      <p className={`p-1 ${kycStatusColorMap[kycStatus[pan]?.trim()]} text-black text-xs h-fit rounded`}>
+                        {kycStatus[pan]}
+                      </p>
+                    ) : (
+                      <p className='text-xs text-blue-700'>
+                        {kycLoading[pan] ? 'Loading...' : 'Pending...'}
+                      </p>
+                    )
                     }
                   </li>
                 )
@@ -998,7 +1038,8 @@ const Details = () => {
                                             <span>Approved</span> :
                                             <select
                                               name="approval-status"
-                                              className='disabled:bg-blue-50 py-2'
+                                              // className='disabled:bg-blue-50 py-2'
+                                              className='border-2 border-black disabled:bg-blue-50 py-2'
                                               disabled={!canModifyTransactions || item.linkStatus === 'locked' || ['deleted'].includes(fractionItem.linkStatus)}
                                               value={fractionItem.approvalStatus}
                                               onChange={(e) => {

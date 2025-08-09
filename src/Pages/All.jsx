@@ -13,6 +13,9 @@ import { FaSadTear } from 'react-icons/fa'
 import { getSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
 import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
 import { CgSpinner } from 'react-icons/cg'
+import NoteDropdown from '../components/NoteDropdown';
+import { updateNote } from '../redux/transactions/TransactionsAction'
+import { resetNoteUpdateStatus } from '../redux/transactions/TransactionSlice'
 
 const initialFilters = {
   minDate: '',
@@ -52,6 +55,7 @@ const All = () => {
   const { all } = useSelector(state => state.savedFilters)
   const [items, setItems] = useState(25);
   const [exportLoading, setExportLoading] = useState(false);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(true)
   const dispatch = useDispatch()
   const { permissions } = useSelector((state) => state.user.userData || {});
 
@@ -63,12 +67,20 @@ const All = () => {
     setFilters(initialFilters)
   }
 
+  const { noteUpdateStatus } = useSelector((state) => state.sessionalTransactions)
+  const updateStatusAfter4s = (resetFunction) => {
+    setTimeout(() => {
+      dispatch(resetFunction())
+    }, 4000);
+  }
+
   useEffect(() => {
     dispatch(getSavedFilters())
     dispatch(getAllAmc())
     dispatch(getRMNames())
     dispatch(getAllSMNames())
     // dispatch(getSMNames())
+    // dispatch(updateNote({ id, note, fractionId }))
   }, [])
 
   useEffect(() => {
@@ -102,6 +114,28 @@ const All = () => {
     }
   }, [status, error])
 
+  useEffect(() => {
+    if (noteUpdateStatus === 'completed') {
+      toast.success('Note updated')
+    }
+  }, [noteUpdateStatus])
+
+  useEffect(() => {
+    return () => dispatch(resetNoteUpdateStatus())
+  }, [])
+
+  const handleNoteUpdate = (id, note, fractionId) => {
+    dispatch(updateNote({ id, note, fractionId }))
+  }
+  // side effect to reset all status and error 
+  useEffect(() => {
+    let statusArray = ['failed', 'completed']
+    if (statusArray.includes(noteUpdateStatus)) {
+      updateStatusAfter4s(resetNoteUpdateStatus)
+    }
+    if (error) { updateStatusAfter4s(resetError) }
+  }, [, noteUpdateStatus, error])
+
   const handlePrev = () => {
     if (page > 1) {
       dispatch(getFilteredTransactions({ filters, items, page: page - 1 }))
@@ -113,6 +147,7 @@ const All = () => {
       dispatch(getFilteredTransactions({ filters, items, page: page + 1 }))
     }
   }
+
 
   // Create a SM set from transactions (ONLY FETCHES SM NAMES AS PER PAGES)
   const SmNamesList = useMemo(() => {
@@ -274,6 +309,7 @@ const All = () => {
                 <th className='text-sm'>Order ID</th>
                 <th className='text-sm'>Order Platform</th>
                 <th className='text-sm'>Cheque No.</th>
+                <th className='text-sm'>Notes</th>
               </tr>
             </thead>
 
@@ -355,6 +391,14 @@ const All = () => {
                       <td>{orderId}</td>
                       <td>{orderPlatform}</td>
                       <td>{item.chequeNumber}</td>
+                      <td>
+                        <NoteDropdown
+                          existingNote={note}
+                          handleProceed={(updatedNote) => handleNoteUpdate(item._id, updatedNote, item.hasFractions ? item.transactionFractions?._id : null)}
+                          status={noteUpdateStatus}
+                          heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
+                        />
+                      </td>
                     </tr>)
                 })}
             </tbody>
