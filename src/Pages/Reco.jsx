@@ -437,7 +437,7 @@ const Reco = () => {
                           <td>{item.orderPlatform}</td>
                           <td>{item.chequeNumber}</td>
                           
-                          {!hasFractions ? <ReconcileButtonGroup
+                          <td>{!hasFractions && <ReconcileButtonGroup
                             item={item}
                             user={userData}
                             reconcileStatus={reconcileStatus}
@@ -445,13 +445,14 @@ const Reco = () => {
                             openMajorEditModal={openMajorEditModal}
                             openMatchedModal={openMatchedModal}
                             openRejectModal={openRejectModal}
-                          />:<td></td>}
-                          {!hasFractions ? <ApproveButton
+                          />}</td>
+                          <ApproveButton
                             user={userData}
                             item={item}
                             reconcileStatus={item.reconciliation?.reconcileStatus}
                             openApproveModal={openApproveModal}
-                          />:<td></td>}
+                            hasFractions={hasFractions}
+                          />
                           <td>
                             <NoteDropdown
                               existingNote={note}
@@ -736,9 +737,13 @@ const ApproveColumn = ({ user }) => {
 }
 
 // approve button component for admins 
-const ApproveButton = ({ reconcileStatus, user, item, fraction, openApproveModal }) => {
-
+const ApproveButton = ({ reconcileStatus, user, item, fraction, openApproveModal, hasFractions = false }) => {
+  
+  // 1) No permission → render nothing
   if (!hasPermission(user.permissions, 'reconcile_approval_approve')) return null;
+
+  // 2) Parent row has fractions → render an empty cell placeholder
+  if (hasFractions === true) return <td></td>;
 
   if (['RECONCILED_WITH_MAJOR', 'RECONCILIATION_REJECTED'].includes(reconcileStatus)) {
     return (<td>
