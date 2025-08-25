@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit"
-import { getFilteredTransactions, getAllSMNames, getCombinedRMNames } from "./AllTransactionsAction"
+import { getFilteredTransactions, getAllSMNames, getCombinedRMNames, getfilteredHistoryTransactions } from "./AllTransactionsAction"
 
 const initialState = {
   transactions: [],
@@ -27,6 +27,23 @@ const allTransactionsSlice = createSlice({
         state.error = action.payload
       })
       .addCase(getFilteredTransactions.fulfilled, (state, action) => {
+        state.status = 'completed'
+        state.transactions = action.payload.transactions
+        state.page = action.payload.page
+        state.totalCount = action.payload.totalCount
+        state.totalAmount = action.payload.totalAmount
+      })
+      
+      // for transaction History tab
+      .addCase(getfilteredHistoryTransactions.pending, (state) => {
+        state.status = 'pending'
+        state.error = null
+      })
+      .addCase(getfilteredHistoryTransactions.rejected, (state, action) => {
+        state.status = 'failed'
+        state.error = action.payload
+      })
+      .addCase(getfilteredHistoryTransactions.fulfilled, (state, action) => {
         state.status = 'completed'
         state.transactions = action.payload.transactions
         state.page = action.payload.page

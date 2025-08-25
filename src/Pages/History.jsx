@@ -7,7 +7,7 @@ import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
 import { FaSadTear } from 'react-icons/fa'
 import Loader from '../components/Loader'
 import { useDispatch, useSelector } from 'react-redux'
-import { getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
+import { getfilteredHistoryTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { color } from '../Statuscolor/color'
 import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
 import { getAllSMNames } from '../redux/allTransactions/AllTransactionsAction'
@@ -76,7 +76,7 @@ const History = () => {
     }
     let newController = new AbortController()
     setAbortController(newController)
-    dispatch(getFilteredTransactions({ filters, items, signal: newController.signal }))
+    dispatch(getfilteredHistoryTransactions({ filters, items, signal: newController.signal }))
 
     return () => {
       if (newController) { newController.abort() }
@@ -91,14 +91,14 @@ const History = () => {
 
   const handlePrev = () => {
     if (page > 1) {
-      dispatch(getFilteredTransactions({ filters, items, page: page - 1 }))
+      dispatch(getfilteredHistoryTransactions({ filters, items, page: page - 1 }))
     }
   }
 
 
   const handleNext = () => {
     if (transactions.length >= items) {
-      dispatch(getFilteredTransactions({ filters, items, page: page + 1 }))
+      dispatch(getfilteredHistoryTransactions({ filters, items, page: page + 1 }))
     }
   }
 
