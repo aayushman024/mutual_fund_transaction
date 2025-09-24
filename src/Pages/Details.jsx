@@ -1,4 +1,5 @@
 import React, { Fragment, useEffect, useState } from 'react'
+import { io } from "socket.io-client";
 import { CiLock } from "react-icons/ci";
 import { useDispatch, useSelector } from 'react-redux';
 import { color } from '../Statuscolor/color';
@@ -22,7 +23,8 @@ import {
   resetOrderIdStatus,
   resetNoteUpdateStatus,
   resetLinkGenerateStatus,
-  resetError
+  resetError,
+  addTransactionDetail
 } from '../redux/transactions/TransactionSlice';
 
 import { formatDate, formatDateToYYYYMMDD } from '../utils/formatDate';
@@ -96,6 +98,63 @@ const Details = () => {
 
   const [kycLoading, setKycLoading] = useState({});
   const [kycStatus, setKycStatus] = useState({});
+
+  useEffect(() => {
+    const socket = io(`${import.meta.env.VITE_API_URL}`, { withCredentials: true });
+    // socket.on("connect", () => {
+    //   console.log("🔌 Connected to socket:", socket.id);
+    // });
+    socket.on("newTransaction", (txArray) => {
+      const newTx = Array.isArray(txArray) ? txArray[0] : txArray;
+      // Attach unopened flag
+      const txWithFlag = { ...newTx, unopened: true };
+
+      // Only push if familyHead matches current details page
+      if (txWithFlag.familyHead === commonData.familyHead) {
+        dispatch(addTransactionDetail(txWithFlag));
+        showTransactionToast(txWithFlag); // toast
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [dispatch, commonData.familyHead]);
+
+  // custom toast logic
+  const showTransactionToast = (txWithFlag) => {
+
+    const txTime = txWithFlag.transactionPreference || txWithFlag.createdAt;
+    let formattedTime = "Unknown Time";
+    if (txTime) {
+      const dateObj = new Date(txTime);
+      const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const dateStr = dateObj.toLocaleDateString([], { month: 'short', day: '2-digit', year: 'numeric' });
+      formattedTime = `${timeStr} , ${dateStr}`;
+    }
+
+    const category = txWithFlag.category
+      ? txWithFlag.category.charAt(0).toUpperCase() + txWithFlag.category.slice(1).toLowerCase()
+      : "Other";
+
+    const type = ["SIP", "STP", "SWP", "Purchase", "Redemption"].includes(txWithFlag.transactionType)
+      ? txWithFlag.transactionType : "";
+
+    toast.custom((t) => (
+      <div className={`bg-gray-50 mt-4 text-gray-700 px-3 py-3 rounded-lg flex border justify-between items-center shadow-xl `}
+        style={{ display: 'inline-flex', whiteSpace: 'nowrap', boxShadow: '0 4px 15px rgba(0,0,0,0.3)' }}
+      >
+        <IoCheckmarkCircleOutline className="bg-green-500 rounded-full text-white text-2xl mr-2" />
+        <span> New Transaction of type: <b>{type ? `( ${type} )` : `( ${category} )`}</b>  received at {formattedTime} </span>
+        <button className="ml-3 text-red-600 text-xl"
+          onClick={() => toast.dismiss(t.id)} >
+          <MdClose />
+        </button>
+      </div>
+    ),
+      { duration: Infinity }
+    );
+  };
 
   useEffect(() => {
     const investors = (commonData?.investors || []).map(inv => {
@@ -198,7 +257,7 @@ const Details = () => {
     setSips(prevSips => {
       const updatedSips = [...prevSips];
 
-      const updatedTransactionFractions = [...updatedSips[index].transactionFractions, {
+      const updatedTransactionFractions = [...updatedSips[index]?.transactionFractions, {
         fractionAmount: 0,
         status: 'PENDING',
         transactionDate: '',
@@ -220,7 +279,7 @@ const Details = () => {
     setStps(prevStps => {
       const updatedStps = [...prevStps];
 
-      const updatedTransactionFractions = [...updatedStps[index].transactionFractions, {
+      const updatedTransactionFractions = [...updatedStps[index]?.transactionFractions, {
         fractionAmount: 0,
         status: 'PENDING',
         transactionDate: '',
@@ -242,7 +301,7 @@ const Details = () => {
     setSwps(prevSwps => {
       const updatedSwps = [...prevSwps];
 
-      const updatedTransactionFractions = [...updatedSwps[index].transactionFractions, {
+      const updatedTransactionFractions = [...updatedSwps[index]?.transactionFractions, {
         fractionAmount: 0,
         status: 'PENDING',
         transactionDate: '',
@@ -263,7 +322,7 @@ const Details = () => {
   const handleAddPurchasesFraction = (index) => {
     setPurchases(prevPurchases => {
       const updatedPurchases = [...prevPurchases];
-      const updatedTransactionFractions = [...updatedPurchases[index].transactionFractions, {
+      const updatedTransactionFractions = [...updatedPurchases[index]?.transactionFractions, {
         fractionAmount: 0,
         status: 'PENDING',
         transactionDate: '',
@@ -282,7 +341,7 @@ const Details = () => {
   const handleAddRedemptionsFraction = (index) => {
     setRedemptions(prevRedemptions => {
       const updatedRedemptions = [...prevRedemptions];
-      const updatedTransactionFractions = [...updatedRedemptions[index].transactionFractions, {
+      const updatedTransactionFractions = [...updatedRedemptions[index]?.transactionFractions, {
         fractionAmount: 0,
         status: 'PENDING',
         transactionDate: '',
@@ -308,7 +367,7 @@ const Details = () => {
     setSips(prevSips => {
       const updatedSips = [...prevSips];
 
-      const updatedTransactionFractions = updatedSips[index].transactionFractions.filter((_, i) => i !== fracIndex);
+      const updatedTransactionFractions = updatedSips[index]?.transactionFractions.filter((_, i) => i !== fracIndex);
 
       updatedSips[index] = {
         ...updatedSips[index],
@@ -323,7 +382,7 @@ const Details = () => {
   const handleRemoveStpsFraction = (index, fracIndex) => {
     setStps(prevStps => {
       const updatedStps = [...prevStps];
-      const updatedTransactionFractions = updatedStps[index].transactionFractions.filter((_, i) => i !== fracIndex);
+      const updatedTransactionFractions = updatedStps[index]?.transactionFractions.filter((_, i) => i !== fracIndex);
       updatedStps[index] = {
         ...updatedStps[index],
         transactionFractions: updatedTransactionFractions
@@ -336,7 +395,7 @@ const Details = () => {
   const handleRemoveSwpsFraction = (index, fracIndex) => {
     setSwps(prevSwps => {
       const updatedSwps = [...prevSwps];
-      const updatedTransactionFractions = updatedSwps[index].transactionFractions.filter((_, i) => i !== fracIndex);
+      const updatedTransactionFractions = updatedSwps[index]?.transactionFractions.filter((_, i) => i !== fracIndex);
       updatedSwps[index] = {
         ...updatedSwps[index],
         transactionFractions: updatedTransactionFractions
@@ -349,7 +408,7 @@ const Details = () => {
   const handleRemovePurchasesFraction = (index, fracIndex) => {
     setPurchases(prevPurchases => {
       const updatedPurchases = [...prevPurchases];
-      const updatedTransactionFractions = updatedPurchases[index].transactionFractions.filter((_, i) => i !== fracIndex);
+      const updatedTransactionFractions = updatedPurchases[index]?.transactionFractions.filter((_, i) => i !== fracIndex);
       updatedPurchases[index] = {
         ...updatedPurchases[index],
         transactionFractions: updatedTransactionFractions
@@ -362,7 +421,7 @@ const Details = () => {
   const handleRemoveRedemptionsFraction = (index, fracIndex) => {
     setRedemptions(prevRedemptions => {
       const updatedRedemptions = [...prevRedemptions];
-      const updatedTransactionFractions = updatedRedemptions[index].transactionFractions.filter((_, i) => i !== fracIndex);
+      const updatedTransactionFractions = updatedRedemptions[index]?.transactionFractions.filter((_, i) => i !== fracIndex);
       updatedRedemptions[index] = {
         ...updatedRedemptions[index],
         transactionFractions: updatedTransactionFractions
@@ -754,18 +813,24 @@ const Details = () => {
                     <tr><td></td><td colSpan={18} className='p-6  text-orange-500 text-lg text-left'>No SIP Transactions Found</td></tr> :
                     sips.map((item, index) => {
                       let hasChild = item.transactionFractions?.length !== 0
+                      // let hasChild = (item.transactionFractions?.length ?? 0) !== 0;
                       let childLength = item.transactionFractions?.length
                       let transTypeBgColor = transactionTypeColorMap[item.transactionFor]
                       let transTypeText = transactionTypeTextMap[item.transactionFor]
 
                       return <Fragment key={item._id}>
-                        <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                        <tr className={`whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4] ${item.unopened ? 'bg-blue-200' : 'bg-white'
+                          }`}>
                           <td>
                             <button onClick={() => toggelRows(item._id)} className='text-lg enabled:cursor-pointer p-2 enabled:border group disabled:text-gray-400' disabled={!hasChild}>
                               <IoIosArrowUp className={`transform transition-transform ${openRows[item._id] ? 'rotate-180' : 'group-enabled:rotate-0 group-disabled:rotate-180'}`} />
                             </button>
                           </td>
                           <td>
+                            {/* Dot indicator, positioned top */}
+                            {item.unopened && (
+                              <span className="w-1.5 h-1.5 bg-blue-500 rounded-full inline-block"></span>
+                             )}
                             <span
                               style={{
                                 backgroundColor: color.find((color) => color.type === item.status)?.bgcolor || 'rgb(240, 240, 240)',
@@ -857,7 +922,8 @@ const Details = () => {
 
                                 let updatedSips = [...sips].map(sip => ({
                                   ...sip,
-                                  transactionFractions: [...sip.transactionFractions]
+                                  // transactionFractions: [...sip.transactionFractions]
+                                  transactionFractions: [...(sip.transactionFractions || [])]
                                 }));
                                 updatedSips[index].approvalStatus = value;
                                 setSips(updatedSips);
@@ -1161,13 +1227,18 @@ const Details = () => {
                       let transTypeText = transactionTypeTextMap[item.transactionFor]
 
                       return <Fragment key={item._id}>
-                        <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                        <tr className={`whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4] ${item.unopened ? 'bg-blue-200' : 'bg-white'
+                          }`}>
                           <td>
                             <button onClick={() => toggelRows(item._id)} className='text-lg enabled:cursor-pointer p-2 enabled:border group disabled:text-gray-400' disabled={!hasChild}>
                               <IoIosArrowUp className={`transform transition-transform ${openRows[item._id] ? 'rotate-180' : 'group-enabled:rotate-0 group-disabled:rotate-180'}`} />
                             </button>
                           </td>
                           <td className='min-w-16'>
+                            {/* Dot indicator, positioned top*/}
+                            {item.unopened && (
+                              <span className="w-1.5 h-1.5 bg-blue-500 rounded-full inline-block"></span>
+                             )}
                             <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
                               style={{
                                 backgroundColor: color.find((color) => color.type === item.status)?.bgcolor || 'rgb(240, 240, 240)',
@@ -1259,7 +1330,8 @@ const Details = () => {
 
                                 let updatedStps = [...stps].map(stp => ({
                                   ...stp,
-                                  transactionFractions: [...stp.transactionFractions]
+                                  // transactionFractions: [...stp.transactionFractions]
+                                  transactionFractions: [...(stp.transactionFractions || [])]
                                 }));
                                 updatedStps[index].approvalStatus = value;
                                 setStps(updatedStps);
@@ -1329,7 +1401,7 @@ const Details = () => {
                                 <tbody className=' bg-[#ECF9FF] text-black '>
                                   {
                                     item.transactionFractions?.map((fractionItem, fracIndex) =>
-                                      <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                                      <tr key={fracIndex} className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
                                         <td className=''></td>
                                         <td className='min-w-16'>
                                           <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
@@ -1562,13 +1634,18 @@ const Details = () => {
                       let transTypeText = transactionTypeTextMap[item.transactionFor]
 
                       return <Fragment key={item._id}>
-                        <tr className='whitespace-nowrap border-b-[2px] border-solid border-[#E3EAF4]'>
+                        <tr className={`whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4] ${item.unopened ? 'bg-blue-200' : 'bg-white'
+                          }`}>
                           <td>
                             <button onClick={() => toggelRows(item._id)} className='text-lg enabled:cursor-pointer p-2 enabled:border group disabled:text-gray-400' disabled={!hasChild}>
                               <IoIosArrowUp className={`transform transition-transform ${openRows[item._id] ? 'rotate-180' : 'group-enabled:rotate-0 group-disabled:rotate-180'}`} />
                             </button>
                           </td>
                           <td className='min-w-16'>
+                            {/* Dot indicator, positioned top*/}
+                            {item.unopened && (
+                              <span className="w-1.5 h-1.5 bg-blue-500 rounded-full inline-block"></span>
+                             )}
                             <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
                               style={{
                                 backgroundColor: color.find((color) => color.type === item.status)?.bgcolor || 'rgb(240, 240, 240)',
@@ -1955,13 +2032,18 @@ const Details = () => {
                       let childLength = item.transactionFractions?.length
 
                       return <Fragment key={item._id}>
-                        <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                        <tr className={`whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4] ${item.unopened ? 'bg-blue-200' : 'bg-white'
+                          }`}>
                           <td>
                             <button onClick={() => toggelRows(item._id)} className='text-lg enabled:cursor-pointer p-2 enabled:border group disabled:text-gray-400' disabled={!hasChild}>
                               <IoIosArrowUp className={`transform transition-transform ${openRows[item._id] ? 'rotate-180' : 'group-enabled:rotate-0 group-disabled:rotate-180'}`} />
                             </button>
                           </td>
                           <td className=''>
+                             {/* Dot indicator, positioned top */}
+                            {item.unopened && (
+                              <span className="w-1.5 h-1.5 bg-blue-500 rounded-full inline-block"></span>
+                             )}
                             <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
                               style={{
                                 backgroundColor: color.find((color) => color.type === item.status)?.bgcolor || 'rgb(240, 240, 240)',
@@ -2082,7 +2164,7 @@ const Details = () => {
                                 <tbody className=' bg-[#ECF9FF] text-black '>
                                   {
                                     item.transactionFractions?.map((fractionItem, fracIndex) =>
-                                      <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                                      <tr key={fracIndex} className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
                                         <td className=''></td>
                                         <td className=''>
                                           <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
@@ -2309,13 +2391,18 @@ const Details = () => {
                       let childLength = item.transactionFractions?.length
 
                       return <Fragment key={item._id}>
-                        <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                        <tr className={`whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4] ${item.unopened ? 'bg-blue-200' : 'bg-white'
+                          }`}>
                           <td>
                             <button onClick={() => toggelRows(item._id)} className='text-lg enabled:cursor-pointer p-2 enabled:border group disabled:text-gray-400' disabled={!hasChild}>
                               <IoIosArrowUp className={`transform transition-transform ${openRows[item._id] ? 'rotate-180' : 'group-enabled:rotate-0 group-disabled:rotate-180'}`} />
                             </button>
                           </td>
                           <td className=''>
+                             {/* Dot indicator, positioned top */}
+                            {item.unopened && (
+                              <span className="w-1.5 h-1.5 bg-blue-500 rounded-full inline-block"></span>
+                             )}
                             <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
                               style={{
                                 backgroundColor: color.find((color) => color.type === item.status)?.bgcolor || 'rgb(240, 240, 240)',
@@ -2438,7 +2525,7 @@ const Details = () => {
                                 <tbody className=' bg-[#ECF9FF] text-black '>
                                   {
                                     item.transactionFractions?.map((fractionItem, fracIndex) =>
-                                      <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                                      <tr key={fracIndex} className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
                                         <td className=''></td>
                                         <td className=''>
                                           <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
@@ -2665,13 +2752,18 @@ const Details = () => {
                       let childLength = item.transactionFractions?.length
 
                       return <Fragment key={item._id}>
-                        <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                        <tr className={`whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4] ${item.unopened ? 'bg-blue-200' : 'bg-white'
+                          }`}>
                           <td>
                             <button onClick={() => toggelRows(item._id)} className='text-lg enabled:cursor-pointer p-2 enabled:border group disabled:text-gray-400' disabled={!hasChild}>
                               <IoIosArrowUp className={`transform transition-transform ${openRows[item._id] ? 'rotate-180' : 'group-enabled:rotate-0 group-disabled:rotate-180'}`} />
                             </button>
                           </td>
                           <td className=''>
+                             {/* Dot indicator, positioned top */}
+                            {item.unopened && (
+                              <span className="w-1.5 h-1.5 bg-blue-500 rounded-full inline-block"></span>
+                             )}
                             <span className='p-1 h-9 w-9 flex items-center justify-center rounded-full font-medium text-xs'
                               style={{
                                 backgroundColor: color.find((color) => color.type === item.status)?.bgcolor || 'rgb(240, 240, 240)',
@@ -2783,7 +2875,7 @@ const Details = () => {
                                 <tbody className=' bg-[#ECF9FF] text-black '>
                                   {
                                     item.transactionFractions?.map((fractionItem, fracIndex) =>
-                                      <tr className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
+                                      <tr key={fracIndex} className=' whitespace-nowrap  border-b-[2px] border-solid border-[#E3EAF4]'>
                                         {/* <td><IoIosArrowForward className=' text-lg' /></td> */}
                                         <td className=''></td>
                                         <td className=''>

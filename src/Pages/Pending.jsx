@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { io } from "socket.io-client";
 import DataTable from 'react-data-table-component'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux';
@@ -11,7 +12,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { LuListTodo, LuUserCheck2 } from 'react-icons/lu';
 import { MdOutlineCheckBoxOutlineBlank } from 'react-icons/md';
 import { RiExpandUpDownFill } from 'react-icons/ri';
-import { resetAssignStatus, resetError, setshowAllDateTrans } from '../redux/groupedTransaction/GroupedTrxSlice';
+import { addTransaction, resetAssignStatus, resetError, setshowAllDateTrans } from '../redux/groupedTransaction/GroupedTrxSlice';
 import { FaSearch } from 'react-icons/fa';
 import { fetchSMNamesFromZoho } from '../redux/allFilterOptions/FilterOptionsAction';
 import MultiSelectMenu from '../components/MultiSelectMenu';
@@ -46,6 +47,28 @@ const Pending = () => {
     const canModifySm = permissions.includes('modify_service_manager');
     const canAssignSm = permissions.includes('assign_service_manager');
     const canSeePtFutureTransactions = permissions.includes('show_pt_future_transactions');
+
+    // local state of opened/unopened rows
+    const [openedRows, setOpenedRows] = useState({});
+
+    useEffect(() => {
+        const socket = io(`${import.meta.env.VITE_API_URL}`, { withCredentials: true });
+        // socket.on("connect", () => {
+        //   console.log("🔌 Connected to socket:", socket.id);
+        // });
+
+        socket.on("newTransaction", (txArray) => {
+            // If server sends an array, grab first element
+            const newTx = Array.isArray(txArray) ? txArray[0] : txArray;
+            // Attach unopened flag (frontend only)
+            const txWithFlag = { ...newTx, unopened: true };
+            dispatch(addTransaction(txWithFlag));
+        });
+
+        return () => {
+            socket.disconnect();
+        };
+    }, [dispatch]);
 
     useEffect(() => {
         dispatch(getGroupedTransactions({
@@ -187,11 +210,25 @@ const Pending = () => {
 
 
     }
+    // Conditional row styles for unopened tx
+    const conditionalRowStyles = [
+        {
+            when: (row) => (row.unopened && !openedRows[row._id]),
+            style: {
+                backgroundColor: '#BFDBFE', // tailwind blue-200/blue-400
+            },
+        },
+    ];
+
     const columns = [
         {
             name: "S No.",
             cell: (row, index) => (
-                <div onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                <div className="flex items-center gap-2" onClick={() => handlclick(row)} style={{ cursor: 'pointer' }}>
+                    {/*  dot if unopened */}
+                    {row.unopened && !openedRows[row._id] && (
+                        <span className="w-3 h-3 rounded-full bg-blue-600 inline-block"></span>
+                    )}
                     {index + 1}
                 </div>
             ),
@@ -294,6 +331,10 @@ const Pending = () => {
 
 
     const handlclick = (row) => {
+        // Mark row as opened
+        setOpenedRows(prev => {
+            return { ...prev, [row._id]: true };
+        });
         let params = new URLSearchParams()
         params.append('smFilter', activeTab)
         if (row.familyHead) { params.append('fh', row.familyHead) }
@@ -462,6 +503,7 @@ const Pending = () => {
                                 pointerOnHover
                                 onRowClicked={handlclick}
                                 customStyles={customstyles}
+                                conditionalRowStyles={conditionalRowStyles} // ✅ highlight unopened
                                 fixedHeaderScrollHeight='72vh'
                             >
                             </DataTable>}

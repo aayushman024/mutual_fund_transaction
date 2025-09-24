@@ -42,8 +42,9 @@ function GenerateLinkModal({ isOpen, title, handleCancel, handleProceed, status,
             value={platform} 
             onChange={(e) => setPlatform(e.target.value)}
           >{
-            platformOptions.map(option => 
-              <option value={option} selected={option === platform}>{option || 'select'}</option>
+            platformOptions.map((option) => 
+              // <option key={option} value={option} selected={option === platform}>{option || 'select'}</option>
+              <option key={option} value={option} >{option || 'select'}</option>
             )
             }</select>
         </div>
@@ -70,8 +71,9 @@ function GenerateLinkModal({ isOpen, title, handleCancel, handleProceed, status,
             value={paymentMode} 
             onChange={(e) => setPaymentMode(e.target.value)}
           >{
-            paymentModeOptions.map(option => 
-              <option value={option} selected={option === paymentMode}>{option || 'select'}</option>
+            paymentModeOptions.map((option) => 
+              // <option key={option} value={option} selected={option === paymentMode}>{option || 'select'}</option>
+              <option key={option} value={option} >{option || 'select'}</option>
             )
             }</select>
         </div>}
