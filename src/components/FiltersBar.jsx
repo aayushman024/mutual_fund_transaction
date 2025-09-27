@@ -605,7 +605,7 @@ function FiltersBar({
               handleFilterChange({ target: { name: "approvalStatus", value: item } })
             }
             list={approvalStatusOptions}
-            defaultEmptyName="Approval List"
+            defaultEmptyName="Internal Comment"  // earlier named as Approval List
           />
         )}
 
