@@ -13,17 +13,17 @@ export const extractCommonData = (data) => {
   }
 }
 
-let filterPending = (item) => (item.status === 'PENDING')
+let filterPending = (item) => (item?.status === 'PENDING')
 
 function sumTransactions(sum, item) {
-  if(item.transactionFractions.length) {
+  if(item.transactionFractions?.length) {
     return sum + item.transactionFractions.length
   }
   return sum + 1
 }
 
 function sumPending(sum, item) {
-  if(item.transactionFractions.length) {
+  if(item.transactionFractions?.length) {
     return sum + item.transactionFractions.filter(filterPending).length
   }
   return sum + Number(filterPending(item))

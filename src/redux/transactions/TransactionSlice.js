@@ -16,7 +16,58 @@ const transactionSlice = createSlice({
   name: 'sessionalTransactions',
   initialState,
   reducers: {
+    //  Add new transaction from socket
+    addTransactionDetail: (state, action) => {
+      const newTx = action.payload;
+     // Attach unopened flag
+      newTx.unopened = true;
+      //  Normalize createdAt
+      if (!newTx.createdAt && newTx.transactionPreference) {
+        newTx.createdAt = newTx.transactionPreference;
+      }
 
+      //  Normalize numeric fields
+      if (newTx.amount) newTx.amount = Number(newTx.amount);
+      if (newTx.firstTransactionAmount) newTx.firstTransactionAmount = Number(newTx.firstTransactionAmount);
+      if (newTx.sipAmount) newTx.sipAmount = Number(newTx.sipAmount);
+
+      //  Ensure transactionFractions is always an array
+      if (!Array.isArray(newTx.transactionFractions)) {
+        newTx.transactionFractions = [];
+      }
+      // console.log("🗂️ Transaction type:", newTx.transactionType);
+
+      //  category based on transactionType
+      if (["Purchase", "Redemption"].includes(newTx.transactionType)) {
+        newTx.category = "purchredemp";
+      } else if (["SIP", "STP", "SWP", "Capital Appreciation STP", "Capital Appreciation SWP"].includes(newTx.transactionType)) {
+        newTx.category = "systematic";
+      } else if (newTx.transactionType === "Switch") {
+        newTx.category = "switch";
+      }
+      // console.log("🗂️ Categorized as:", newTx.category);
+
+      // bucket to put transaction in
+      let targetArray = [];
+      if (newTx.category === "systematic") {
+        targetArray = state.systematicTransactions;
+      } else if (newTx.category === "purchredemp") {
+        targetArray = state.purchRedempTransactions;
+        state.purchRedempTransactions = [newTx, ...state.purchRedempTransactions];
+      } else if (newTx.category === "switch") {
+        targetArray = state.switchTransactions;
+      }
+      // avoid duplication
+      const filtered = targetArray.filter((item) => item._id !== newTx._id);
+      // console.log(`Before insert, ${newTx.category} bucket length:`, filtered.length);
+      // unopened always on top
+      state[`${newTx.category}Transactions`] = [
+        newTx,
+        ...filtered
+      ];
+      // console.log(`After insert, ${newTx.category} bucket length:`, state[`${newTx.category}Transactions`].length);
+      // console.log("Unopened flag preserved for UI:", newTx.unopened);
+    },
     switchAddFraction: (state, action) => {
       const { index, amount, status } = action.payload
       if (index <= state.switchTransactions.length - 1 && index >= 0) {
@@ -296,6 +347,7 @@ const transactionSlice = createSlice({
 })
 
 export const {
+  addTransactionDetail,
   switchAddFraction,
   removeSwitchFraction,
   updateSwitchFractionAmount,
