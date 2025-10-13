@@ -458,7 +458,8 @@ const Reco = () => {
                               existingNote={note}
                               handleProceed={(updatedNote) => handleNoteUpdate(item._id, updatedNote, item.hasFractions ? item.transactionFractions?._id : null)}
                               status={noteUpdateStatus}
-                              heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
+                              hideInput={item.hasFractions}  // only TPR tab (Hides textarea + Add button for main transaction having fractions)
+                              // heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
                             />
                           </td>
                         </tr>
@@ -587,7 +588,7 @@ const Reco = () => {
                                                 existingNote={fractionNote}
                                                 handleProceed={(updatedNote) => handleNoteUpdate(item._id, updatedNote, fraction._id)}
                                                 status={noteUpdateStatus}
-                                                heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
+                                                // heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
                                               />
                                             </td>
                                           </tr>

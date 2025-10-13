@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit"
 import { approveReconciliation, getRecoTransactions, reconcileTransaction } from "./ReconciliationAction"
+import { updateNote } from "../transactions/TransactionsAction"
 
 const initialState = {
   transactions: [],
@@ -75,6 +76,67 @@ const reconciliationSlice = createSlice({
       );
 
       state.updateStatus = 'completed';
+    });
+    // ============================================================
+    builder.addCase(updateNote.pending, (state) => {
+      state.noteUpdateStatus = "pending";
+      state.updateError = null;
+      // console.log(" [TPR] Note update started...");
+    });
+    builder.addCase(updateNote.rejected, (state, action) => {
+      state.noteUpdateStatus = "failed";
+      state.updateError = action.payload;
+      // console.log(" [TPR] Note update failed:", action.payload);
+    });
+    builder.addCase(updateNote.fulfilled, (state, action) => {
+      const updatedTransaction = action.payload;
+      // console.log(" [TPR] Note update success for transaction:", updatedTransaction);
+
+      const updatedTransactions = state.transactions.map((txn) => {
+        //  Case 1: Main transaction note update (no fractions)
+        if (!updatedTransaction.hasFractions && txn._id === updatedTransaction._id) {
+          // console.log(" [TPR] Case 1 - Replacing full transaction (no fractions).");
+          return updatedTransaction;
+        }
+
+        //  Case 2: Fraction note update (hasFractions = true)
+        if (updatedTransaction.hasFractions && txn._id === updatedTransaction._id) {
+          // console.log(" [TPR] Case 2 - Handling fractions update.");
+          // Try to use fractionId from backend if available
+          let fractionId = updatedTransaction.fractionId;
+          // If backend didn't provide fractionId, infer it
+          if (!fractionId) {
+            const foundFraction = updatedTransaction.transactionFractions?.find(
+              (fr) => Array.isArray(fr.note) && fr.note.length > (txn.transactionFractions?.find(f => f._id === fr._id)?.note?.length || 0)
+            );
+            fractionId = foundFraction?._id;
+          }
+
+          // console.log(" [TPR] Detected fractionId:", fractionId);
+
+          // If fractionId found → update only that fraction’s note
+          if (fractionId) {
+            const updatedFractions = txn.transactionFractions.map((fraction) =>
+              fraction._id === fractionId
+                ? { ...fraction, note: updatedTransaction.transactionFractions.find(fr => fr._id === fractionId)?.note || fraction.note }
+                : fraction
+            );
+            // console.log(" [TPR] Updated specific fraction notes.");
+            return { ...txn, transactionFractions: updatedFractions };
+          }
+
+          // If no fractionId → fallback: replace full transaction
+          // console.log(" [TPR] No fractionId found, replacing full transaction as fallback.");
+          return updatedTransaction;
+        }
+
+        // Default: return unchanged transaction
+        return txn;
+      });
+
+      state.transactions = updatedTransactions;
+      state.noteUpdateStatus = "completed";
+      // console.log(" [TPR] Redux transactions updated successfully after note update.");
     });
   }
 })

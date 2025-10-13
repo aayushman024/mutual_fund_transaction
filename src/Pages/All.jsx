@@ -344,7 +344,9 @@ const All = () => {
                   let statusColor = color.find(colorItem => colorItem.type === status)
 
                   return (
-                    <tr key={id} className='text-sm'>
+                    // <tr key={id} className='text-sm'>
+                    <tr key={`${item._id}-${item.hasFractions ? item.transactionFractions?._id : 'main'}-${index}`} className='text-sm'>
+
                       <td>
                         <span className='relative'>
                           {(page - 1) * items + (index + 1)}
@@ -396,7 +398,7 @@ const All = () => {
                           existingNote={note}
                           handleProceed={(updatedNote) => handleNoteUpdate(item._id, updatedNote, item.hasFractions ? item.transactionFractions?._id : null)}
                           status={noteUpdateStatus}
-                          heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
+                          // heightTopOffset={176} // only for AT and TPR tab heightTopOffset is used and passed
                         />
                       </td>
                     </tr>)
