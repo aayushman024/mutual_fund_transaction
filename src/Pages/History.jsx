@@ -4,7 +4,7 @@ import FiltersBar from '../components/FiltersBar'
 import toast, { Toaster } from 'react-hot-toast'
 import { BsArrowRight } from 'react-icons/bs'
 import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
-import { FaSadTear } from 'react-icons/fa'
+import { FaInfo, FaInfoCircle, FaSadTear } from 'react-icons/fa'
 import Loader from '../components/Loader'
 import { useDispatch, useSelector } from 'react-redux'
 import { getfilteredHistoryTransactions } from '../redux/allTransactions/AllTransactionsAction'
@@ -170,6 +170,7 @@ const History = () => {
                 <th className='text-sm'>Folio No.</th>
                 <th className='text-sm'>From scheme option</th>
                 <th className='text-sm'>Scheme option</th>
+                <th className='text-sm'>Frequency</th>
                 <th className='text-sm'>Registrant</th>
                 <th className='text-sm'>Transaction for</th>
                 <th className='text-sm'>Payment mode</th>
@@ -194,6 +195,7 @@ const History = () => {
                   let orderId = item.orderId
                   let orderPlatform = item.orderPlatform
                   let amount = item.amount
+                  let previousAmount = amount
                   let note = item.note
                   let linkStatus = item.linkStatus
                   let sipSwpStpDate = item.sipSwpStpDate
@@ -212,6 +214,7 @@ const History = () => {
                     orderId = fraction?.orderId
                     orderPlatform = fraction?.orderPlatform
                     amount = fraction?.fractionAmount
+                    previousAmount = fraction?.fractionAmount
                     note = fraction?.note
                     linkStatus = fraction?.linkStatus
                     sipSwpStpDate = fraction?.transactionDate
@@ -220,16 +223,29 @@ const History = () => {
 
                     let validationLength = fraction?.validations?.length || 0;
                     opsExecDate = validationLength > 0 ? fraction?.validations[validationLength - 1]?.validatedAt : opsExecDate;
+
+                    // replace with reconciled amount if applicable
+                    // fraction-case
+                    if (reconcileStatus === "RECONCILED_WITH_MAJOR_REQUESTED" && fraction?.reconciliation?.amount != null) {
+                      amount = fraction.reconciliation.amount
+                    }
+                  } else {
+                    // non-fraction case
+                    if (reconcileStatus === "RECONCILED_WITH_MAJOR_REQUESTED" && item.reconciliation?.amount != null) {
+                      amount = item.reconciliation.amount
+                    }
                   }
                   let statusColor = color.find(colorItem => colorItem.type === status)
                   let reconcileStatusColor = color.find(colorItem => colorItem.type === reconcileStatus)
+
+                  const showInfoButton = reconcileStatus === "RECONCILED_WITH_MAJOR_REQUESTED"; // detect info button needed
 
                   return (
                     <tr key={id} className='text-sm'>
                       <td>
                         <span className='relative'>
                           {(page - 1) * items + (index + 1)}
-                          {item.hasFractions && <strong className='ms-1 absolute -top-1 left-full bg-purple-200 rounded-sm px-1 py- text-purple-800 text-[10px] leading-3'>F</strong>}
+                          {item.hasFractions && <strong className='ms-1 absolute -top-1 left-full bg-purple-200 rounded-sm px-1 py-0.5 text-purple-800 text-[10px] leading-3'>F</strong>}
                         </span>
                       </td>
                       <td >
@@ -255,18 +271,43 @@ const History = () => {
                       <td><span className='w-44 two-line-ellipsis'>{item.relationshipManager}</span></td>
                       <td><span className='w-44 two-line-ellipsis'>{item.amcName}</span></td>
                       <td title={item.schemeName}><span className='w-44 two-line-ellipsis'>{item.schemeName}</span></td>
-                      <td>{Number(amount).toLocaleString('en-In', {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                        style: 'currency',
-                        currency: 'INR'
-                      })}</td>
+                      
+                      {/* AMOUNT with tooltip */}
+                      <td className="relative">
+                        <span className="inline-flex items-center">
+                        {Number(amount).toLocaleString('en-In', {
+                          minimumFractionDigits: 0, maximumFractionDigits: 2, style: 'currency', currency: 'INR' })}
+                          {showInfoButton && (() => {
+                            const formatCurrency = (val) => Number(val).toLocaleString('en-In', {
+                              minimumFractionDigits: 0, maximumFractionDigits: 2, style: 'currency', currency: 'INR'
+                            });
+
+                            const tooltipText = amount === previousAmount 
+                            ? ( <span> Reconciliation raised (Amount unchanged): <strong>{formatCurrency(amount)}</strong> </span> ) 
+                            : ( <span> Previous amount: <strong>{formatCurrency(previousAmount)}</strong></span> );
+
+                            return (
+                              <span className="ml-2 relative group">
+                                <span
+                                  className="absolute left-full top-0 -translate-y-6 ml-0 hidden group-hover:block
+             bg-white text-gray-600 border border-gray-400 font-medium text-xs rounded px-2 py-1
+             whitespace-nowrap shadow-lg"
+                                >
+                                  {tooltipText}
+                                </span>
+                                <FaInfoCircle className="text-blue-500 w-4 h-4 cursor-pointer" />
+                              </span>
+                            );
+                          })()}
+                        </span>
+                      </td>
                       <td>{item.transactionUnits}</td>
                       <td title={item.fromSchemeName}><span className='w-44 two-line-ellipsis'>{item.fromSchemeName}</span></td>
                       <td><span className='w-44 two-line-ellipsis'>{item.serviceManager || 'N/A'}</span></td>
                       <td>{folioNumber}</td>
                       <td>{item.fromSchemeOption}</td>
                       <td>{item.schemeOption}</td>
+                      <td>{item.frequency}</td>
                       <td><span className='w-44 two-line-ellipsis'>{item.registrantName}</span></td>
                       <td>{item.transactionFor}</td>
                       <td>{item.paymentMode}</td>
@@ -282,7 +323,6 @@ const History = () => {
                 })}
             </tbody>
           </table>
-
         </article>
 
         <div className='flex gap-4 w-fit mt-4 mb-5 mx-auto rounded-full items-center justify-center'>
@@ -303,7 +343,6 @@ const History = () => {
             className='px-4 py-1 rounded-md border flex gap-2 items-center text-gray-600 border-gray-200 focus:outline-2 focus:outline-blue-400 enabled:hover:bg-blue-50 enabled:hover:text-blue-700 enabled:hover:border-blue-200 disabled:text-gray-400'
           >Next<BsArrowRight /></button>
         </div>
-
       </section>
       <Toaster />
     </main>

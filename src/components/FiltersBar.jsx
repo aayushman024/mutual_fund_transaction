@@ -377,7 +377,7 @@ function FiltersBar({
                 name="minDate"
                 id="min-date"
                 className="text-xs absolute left-0 -z-10"
-                value={filters.minDate}
+                value={filters.minDate ? new Date(filters.minDate).toISOString().split("T")[0] : ""}
                 onChange={handleFilterChange}
                 onFocus={(e) => e.target.showPicker()}
               />
@@ -396,7 +396,7 @@ function FiltersBar({
                 name="maxDate"
                 id="max-date"
                 className="text-xs absolute right-px -z-10"
-                value={filters.maxDate}
+                value={filters.maxDate ? new Date(filters.maxDate).toISOString().split("T")[0] : ""}
                 onChange={handleFilterChange}
                 onFocus={(e) => e.target.showPicker()}
               />
@@ -413,80 +413,117 @@ function FiltersBar({
             const { direction, unit } = relativeDateFilter;
 
             if (!number || !direction || !unit) {
-              console.warn("⚠️ Invalid relative filter data. Aborting apply.");
+              console.warn("Invalid relative filter data. Aborting apply.");
               return;
             }
 
-            let fromDate = new Date(now);
-            let toDate = new Date(now);
+            let fromDate, toDate;
 
-            // relative filter logic
-            if (direction === "next") {
-              fromDate.setDate(fromDate.getDate() + 1); // Exclude today
+            const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+            const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
 
+            const startOfCalendarYear = (y) => new Date(y, 0, 1);
+            const endOfCalendarYear = (y) => new Date(y, 11, 31);
+
+            const startOfFinancialYear = (y) => new Date(y, 3, 1); // Apr 1
+            const endOfFinancialYear = (y) => new Date(y + 1, 2, 31); // Mar 31 next year
+
+            // --- Direction handling => Realtive Date logic ---
+            
+            // Include today
+            if (direction === "current") {
               if (unit === "day") {
+                fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
                 toDate = new Date(fromDate);
-                toDate.setDate(toDate.getDate() + (number - 1));
               } else if (unit === "month") {
-                toDate = new Date(fromDate);
-                toDate.setMonth(toDate.getMonth() + number);
-                toDate.setDate(toDate.getDate() - 1);
-              } else if (unit === "year") {
-                toDate = new Date(fromDate);
-                toDate.setFullYear(toDate.getFullYear() + number);
-                toDate.setDate(toDate.getDate() - 1);
+                fromDate = startOfMonth(now);
+                toDate = endOfMonth(now)
+              } else if (unit === "calendarYear") {
+                fromDate = startOfCalendarYear(now.getFullYear());
+                toDate = endOfCalendarYear(now.getFullYear())
+              } else if (unit === "financialYear") {
+                const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+                fromDate = startOfFinancialYear(fyStartYear);
+                toDate = endOfFinancialYear(fyStartYear)
               }
 
+              // Exclude today
+            } else if (direction === "next") {
+              if (unit === "day") {
+                fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+                toDate = new Date(fromDate);
+                toDate.setDate(toDate.getDate() + number - 1);
+              } else if (unit === "month") {
+                fromDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                toDate = new Date(fromDate.getFullYear(), fromDate.getMonth() + number, 0)
+              } else if (unit === "calendarYear") {
+                fromDate = startOfCalendarYear(now.getFullYear() + 1);
+                toDate = endOfCalendarYear(fromDate.getFullYear() + number - 1)
+              } else if (unit === "financialYear") {
+                const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() + 1 : now.getFullYear();
+                fromDate = startOfFinancialYear(fyStartYear);
+                toDate = endOfFinancialYear(fyStartYear + number - 1)
+              }
+
+              // Exclude today
             } else if (direction === "last") {
-              //  Include today
-              toDate = new Date(now); // today
-
               if (unit === "day") {
+                toDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
                 fromDate = new Date(toDate);
-                fromDate.setDate(fromDate.getDate() - number + 1);
+                fromDate.setDate(fromDate.getDate() - (number - 1));
               } else if (unit === "month") {
-                fromDate = new Date(toDate);
-                fromDate.setMonth(fromDate.getMonth() - number);
-              } else if (unit === "year") {
-                fromDate = new Date(toDate);
-                fromDate.setFullYear(fromDate.getFullYear() - number);
-              }
-
-            } else if (direction === "prev") {
-              // ✅ Exclude today
-              toDate = new Date(now);
-              toDate.setDate(toDate.getDate() - 1);
-
-              if (unit === "day") {
-                fromDate = new Date(toDate);
-                fromDate.setDate(toDate.getDate() - number + 1);
-              } else if (unit === "month") {
-                // ✅ Move back N months from today
-                const start = new Date(now);
-                start.setMonth(start.getMonth() - number);
-                start.setDate(now.getDate());
-                fromDate = start;
-
-              } else if (unit === "year") {
-                // ✅ Move back N years from today
-                const start = new Date(now);
-                start.setFullYear(start.getFullYear() - number);
-                start.setDate(now.getDate());
-                fromDate = start;
+                fromDate = new Date(now.getFullYear(), now.getMonth() - number, 1);
+                toDate = new Date(now.getFullYear(), now.getMonth(), 0)
+              } else if (unit === "calendarYear") {
+                const startYear = now.getFullYear() - number;
+                fromDate = startOfCalendarYear(startYear);
+                toDate = endOfCalendarYear(now.getFullYear() - 1)
+              } else if (unit === "financialYear") {
+                const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() - number : now.getFullYear() - number - 1;
+                fromDate = startOfFinancialYear(fyStartYear);
+                toDate = endOfFinancialYear(fyStartYear + number - 1)
               }
             } else {
               console.error("❌ Invalid direction in relative filter");
               return;
             }
 
-            const format = (d) => d.toISOString().split("T")[0];
-            const minDate = format(fromDate);
-            const maxDate = format(toDate);
+            //  // --- Normalize edges for all cases ---
+            // fromDate.setHours(0, 0, 0, 0);
+            // toDate.setHours(23, 59, 59, 999);
+
+            // console.log("Final Applied Range (UTC):→", { minDate: fromDate.toISOString(), maxDate: toDate.toISOString(), });
+            // console.log("🕑 Final Applied Range (IST) →", {
+            //   minDateIST: fromDate.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+            //   maxDateIST: toDate.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }), });
+
+            // const format = (d) => d.toISOString().split("T")[0];
+            // const minDate = format(fromDate);
+            // const maxDate = format(toDate);
+
+            // updateFilters({
+            //   ...filters,
+            //   minDate,
+            //   maxDate,
+            // });
+
+            // --- Normalize edges for all cases ---
+            fromDate.setHours(0, 0, 0, 0);
+            toDate.setHours(23, 59, 59, 999);
+
+            const minDateISO = fromDate.toISOString();
+            const maxDateISO = toDate.toISOString();
+
+            // console.log(" Final Applied Range (frontend) →");
+            // console.log(" From (IST):", fromDate.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }));
+            // console.log(" To   (IST):", toDate.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }));
+            // console.log(" From (UTC):", minDateISO);
+            // console.log(" To   (UTC):", maxDateISO);
 
             updateFilters({
               ...filters,
-              minDate,
-              maxDate
+              minDate: minDateISO,
+              maxDate: maxDateISO,
             });
 
             setRelativeRange(relativeDateFilter); // for display in button
@@ -605,7 +642,7 @@ function FiltersBar({
               handleFilterChange({ target: { name: "approvalStatus", value: item } })
             }
             list={approvalStatusOptions}
-            defaultEmptyName="Approval List"
+            defaultEmptyName="Internal Comment"  // earlier named as Approval List
           />
         )}
 
