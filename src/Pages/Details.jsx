@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useState } from 'react'
+import React, { Fragment, useEffect, useRef, useState } from 'react'
 import { io } from "socket.io-client";
 import { CiLock } from "react-icons/ci";
 import { useDispatch, useSelector } from 'react-redux';
@@ -8,7 +8,7 @@ import { MdClose, MdUpdate } from "react-icons/md";
 import toast, { Toaster } from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { addFraction, fetchKycStatus, generateLink, getTransactionsFilterByFh, removeFraction, saveFractions, updateNote, updateOrderId } from '../redux/transactions/TransactionsAction';
+import { addFraction, fetchKycStatus, generateLink, getTransactionsFilterByFh, removeFraction, saveFractionChanges, saveFractions, updateNote, updateOrderId } from '../redux/transactions/TransactionsAction';
 import {
   switchAddFraction,
   removeSwitchFraction,
@@ -98,6 +98,7 @@ const Details = () => {
 
   const [kycLoading, setKycLoading] = useState({});
   const [kycStatus, setKycStatus] = useState({});
+  const originalTransactionsRef = useRef({}); // used for monitoring original transaction states for fraction level changes
 
   useEffect(() => {
     const socket = io(`${import.meta.env.VITE_API_URL}`, { withCredentials: true });
@@ -564,35 +565,6 @@ const Details = () => {
   //   dispatch(removeFraction({ id, fractionId }))
   // }
 
-  const handleSaveFractions = (item) => {
-    if (!item.transactionFractions?.length) {
-      dispatch(saveFractions({ id: item._id, fractions: [] }))
-      return
-    }
-
-    let amount = item.amount
-    let sum = item.transactionFractions.reduce((acc, fraction) => {
-      if (fraction.linkStatus !== 'deleted') {
-        return (acc + Number(fraction.fractionAmount))
-      }
-      return acc
-    }, 0)
-
-    if (sum !== amount) {
-      toast.error(`Sum of fraction amounts must be equal to the original amount`)
-      return
-    }
-
-    for (let index = 0; index < item.transactionFractions.length; index++) {
-      const fraction = item.transactionFractions[index];
-      if (!fraction.transactionDate) {
-        toast.error('Transaction Dates of each fraction are required')
-        return
-      }
-    }
-
-    dispatch(saveFractions({ id: item._id, fractions: item.transactionFractions }))
-  }
 
   const updateApprovalStatus = async (id, approvalStatus, fractionId) => {
     const data = { approvalStatus }
@@ -700,6 +672,120 @@ const Details = () => {
     }
   };
 
+  // used to capture original transaction states for fraction level change detection
+  useEffect(() => {
+    // capture all transactions into original snapshot by id
+    const mergeAll = [...systematicTransactions, ...purchRedempTransactions, ...switchTransactions];
+    const snapshot = {};
+    mergeAll.forEach(tx => {
+      if (tx && tx._id) {
+        snapshot[tx._id] = JSON.parse(JSON.stringify(tx)); // deep clone
+      }
+    });
+    originalTransactionsRef.current = snapshot;
+  }, [systematicTransactions, purchRedempTransactions, switchTransactions]);
+
+  const handleSaveFractions = async (item) => {
+    if (!item.transactionFractions?.length) {
+      await dispatch(saveFractions({ id: item._id, fractions: [] }));
+      return;
+    }
+
+    let amount = item.amount;
+    let sum = item.transactionFractions.reduce((acc, fraction) => acc + (Number(fraction.fractionAmount) || 0), 0);
+
+    if (sum !== amount) {
+      setErrorAlert(true);
+      setTimeout(() => setErrorAlert(false), 4000);
+      return;
+    }
+
+    // Get original transaction snapshot
+    const original = originalTransactionsRef.current[item._id];
+    // If no original, fall back to full save
+    if (!original) {
+      await dispatch(saveFractions({ id: item._id, fractions: item.transactionFractions }));
+      return;
+    }
+
+    // If fraction count changed (new fractions added or removed), fallback
+    if ((original.transactionFractions?.length || 0) !== (item.transactionFractions?.length || 0)) {
+      await dispatch(saveFractions({ id: item._id, fractions: item.transactionFractions }));
+      return;
+    }
+    const changes = [];
+
+    item.transactionFractions.forEach((newFrac, idx) => {
+      const oldFrac = original.transactionFractions[idx] || {};
+      const updates = {};
+      const changedFields = [];
+
+      // fields to compare (add/remove fields as needed)
+      const keysToCheck = ['fractionAmount', 'transactionDate', 'folioNumber', 'orderId', 'orderPlatform', 'approvalStatus', 'linkStatus', 'status'];
+
+      keysToCheck.forEach(key => {
+        const oldVal = oldFrac[key];
+        const newVal = newFrac[key];
+        // Normalize dates for comparison
+        const formatDate = (d) => {
+          if (!d) return "";
+          return new Date(d).toISOString().split("T")[0];
+        };
+
+        if (key === 'transactionDate') {
+          const oldTs = oldVal ? new Date(oldVal).toISOString() : null;
+          const newTs = newVal ? new Date(newVal).toISOString() : null;
+
+          if (oldTs !== newTs) {
+            updates[key] = newVal;
+            changedFields.push(`${key} | ${formatDate(oldVal)} | ${formatDate(newVal)}`);
+          }
+
+        } else {
+          const oldScalar = oldVal == null ? '' : oldVal;
+          const newScalar = newVal == null ? '' : newVal;
+          if ((oldScalar !== newScalar) && !(Number(oldScalar) === Number(newScalar) && !isNaN(Number(oldScalar)))) {
+            updates[key] = newVal;
+            changedFields.push(`${key} | ${oldVal ?? ''} | ${newVal ?? ''}`);
+          }
+        }
+      });
+
+      // if newFrac.note differs from oldFrac.note => add logic
+      if (Object.keys(updates).length) {
+        changes.push({
+          fractionIndex: idx,
+          fractionId: newFrac._id, // may be undefined for brand-new fractions (we handled count change earlier)
+          updates,
+          changeLog: `${changedFields.join('; ')}`
+        });
+      }
+    });
+
+    if (!changes.length) {
+      toast.success('No changes detected');
+      return;
+    }
+
+    // Dispatch partial-save and await result, then sync UI + original snapshot
+    try {
+      const updatedTxn = await dispatch(saveFractionChanges({ id: item._id, changes })).unwrap();
+
+      // Update the original snapshot for this tx (deep clone to avoid accidental mutation)
+      originalTransactionsRef.current[item._id] = JSON.parse(JSON.stringify(updatedTxn));
+
+      // Sync local lists that render transactions so UI matches server immediately
+      setSips(prev => prev.map(tx => (tx._id === updatedTxn._id ? updatedTxn : tx)));
+      setStps(prev => prev.map(tx => (tx._id === updatedTxn._id ? updatedTxn : tx)));
+      setSwps(prev => prev.map(tx => (tx._id === updatedTxn._id ? updatedTxn : tx)));
+      setPurchases(prev => prev.map(tx => (tx._id === updatedTxn._id ? updatedTxn : tx)));
+      setRedemptions(prev => prev.map(tx => (tx._id === updatedTxn._id ? updatedTxn : tx)));
+
+      toast.success('Changes saved');
+    } catch (err) {
+      toast.error(err || 'Error saving changes');
+    }
+  };
 
   const showLoading = (<div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'>
     <Loader />

@@ -53,6 +53,32 @@ export const saveFractions = createAsyncThunk('transactions/saveFractions',
   }
 )
 
+// Used in Details.jsx to save and monitor changes made to fractions
+export const saveFractionChanges = createAsyncThunk(
+  'transactions/saveFractionChanges',
+  async ({ id, changes }, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ops-dash/fraction/add-all/${id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ changes })
+      });
+
+      const resData = await response.json();
+
+      if (!response.ok) {
+        throw new Error(resData.error || 'Internal server error while saving fraction changes');
+      }
+
+      return resData.data;
+    } catch (error) {
+      console.error('Error saving fraction changes: ', error.message);
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
 export const generateLink = createAsyncThunk('transactions/generateLink', 
   async ({id, fractionId, platform, orderId, approvalStatus, paymentMode}, {rejectWithValue}) => {
     let body = {platform, orderId, approvalStatus}

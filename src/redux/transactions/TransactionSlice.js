@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit"
-import { addFraction, generateLink, getTransactionsFilterByFh, removeFraction, saveFractions, updateNote, updateOrderId } from "./TransactionsAction"
+import { addFraction, generateLink, getTransactionsFilterByFh, removeFraction, saveFractionChanges, saveFractions, updateNote, updateOrderId } from "./TransactionsAction"
 
 const initialState = {
   systematicTransactions: [],
@@ -342,6 +342,34 @@ const transactionSlice = createSlice({
         )
       }
       state.noteUpdateStatus = 'completed'
+    })
+    // Used in Details.jsx to save and monitor changes made to fractions(saveFractionChanges) to keep sessionalTransactions in sync
+    builder.addCase(saveFractionChanges.pending, (state) => {
+      state.error = null;
+      state.isLoading = true;
+    });
+    builder.addCase(saveFractionChanges.rejected, (state, action) => {
+      state.error = action.payload;
+      state.isLoading = false;
+    });
+    builder.addCase(saveFractionChanges.fulfilled, (state, action) => {
+      state.isLoading = false;
+      const transaction = action.payload;
+      if (!transaction) return;
+
+      if (transaction.category === 'systematic') {
+        state.systematicTransactions = state.systematicTransactions.map(item =>
+          item._id === transaction._id ? transaction : item
+        );
+      } else if (transaction.category === 'purchredemp') {
+        state.purchRedempTransactions = state.purchRedempTransactions.map(item =>
+          item._id === transaction._id ? transaction : item
+        );
+      } else if (transaction.category === 'switch') {
+        state.switchTransactions = state.switchTransactions.map(item =>
+          item._id === transaction._id ? transaction : item
+        );
+      }
     })
   }
 })
