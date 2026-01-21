@@ -3,7 +3,7 @@ export const checkeduserloggedin = () => async (dispatch) => {
         dispatch({
             type: "checkuserloggedpending"
         })
-        const data = await fetch(`${import.meta.env.VITE_API_URL}/auth/checkLoggedIn`, {
+        const data = await fetch(`${import.meta.env.VITE_LOGIN_API_URL}/auth/checkLoggedIn`, {
             method: "GET",
             credentials: "include"
         })
@@ -41,7 +41,7 @@ export const logout = () => async (dispatch) => {
         dispatch({
             type: "logoutpending"
         })
-        const data = await fetch("http://localhost:5000/logout", {
+        const data = await fetch(`${import.meta.env.VITE_LOGIN_API_URL}/logout`, {
             method: "GET",
             credentials: "include"
         })

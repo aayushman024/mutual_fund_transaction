@@ -19,7 +19,7 @@ const Login = () => {
 
     const handleLoginWithZoho = () => {
         const frontendRedirectUrl = encodeURIComponent(window.location.origin);
-        window.location.href = `${import.meta.env.VITE_API_URL}/auth/zoho?redirect=${frontendRedirectUrl}`
+        window.location.href = `${import.meta.env.VITE_LOGIN_API_URL}/auth/zoho?redirect=${frontendRedirectUrl}`
     }
 
     return (

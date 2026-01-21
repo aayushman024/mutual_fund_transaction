@@ -342,8 +342,8 @@ const Reco = () => {
                 <th className="text-sm">RM name</th>
                 <th className="text-sm">AMC name</th>
                 <th className="text-sm">Scheme name</th>
-                <th className="text-sm">Amount</th>
                 <th className="text-sm">Units</th>
+                <th className="text-sm">Amount</th>
                 <th className="text-sm">From scheme name</th>
                 <th className="text-sm">SM name</th>
                 <th className="text-sm">Folio No.</th>
@@ -410,13 +410,22 @@ const Reco = () => {
                           <td>{item.relationshipManager}</td>
                           <td>{item.amcName}</td>
                           <td>{item.schemeName}</td>
-                          <td>{Number(item.amount).toLocaleString('en-IN', {
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 2,
-                            style: 'currency',
-                            currency: 'INR'
-                          })}</td>
                           <td>{item.transactionUnits}</td>
+                          <td>
+                            {item.amount == null || item.amount === ''
+                              ? ''
+                              : item.transactionUnits === 'Amount in next question' || !item.transactionUnits
+                                ? Number(item.amount).toLocaleString('en-In', {
+                                  minimumFractionDigits: 0,
+                                  maximumFractionDigits: 2,
+                                  style: 'currency',
+                                  currency: 'INR'
+                                })
+                                : Number(item.amount).toLocaleString('en-In', {
+                                  minimumFractionDigits: 0,
+                                  maximumFractionDigits: 2
+                                })}
+                          </td>
                           <td>{item.fromSchemeName}</td>
                           <td>{item.serviceManager}</td>
                           <td>{item.folioNumber}</td>
@@ -482,8 +491,8 @@ const Reco = () => {
                                       <th className="text-sm w-24">RM Name</th>
                                       <th className="text-sm w-24">AMC name</th>
                                       <th className="text-sm w-24">Scheme name</th>
-                                      <th className="text-sm w-16">Amount</th>
                                       <th className="text-sm w-16">Units</th>
+                                      <th className="text-sm w-16">Amount</th>
                                       <th className="text-sm w-24">From scheme name</th>
                                       <th className="text-sm w-24">SM name</th>
                                       <th className="text-sm w-24">Folio No.</th>
@@ -538,13 +547,22 @@ const Reco = () => {
                                             <td className="text-sm">{item.relationshipManager}</td>
                                             <td className="text-sm">{item.amcName}</td>
                                             <td className="text-sm">{item.schemeName}</td>
-                                            <td className="text-sm">{Number(fraction.fractionAmount).toLocaleString('en-IN', {
-                                              minimumFractionDigits: 0,
-                                              maximumFractionDigits: 2,
-                                              style: 'currency',
-                                              currency: 'INR'
-                                            })}</td>
                                             <td className="text-sm">{item.transactionUnits}</td>
+                                            <td className="text-sm">
+                                              {fraction.fractionAmount == null || fraction.fractionAmount === ''
+                                                ? ''
+                                                : item.transactionUnits === 'Amount in next question' || !item.transactionUnits
+                                                  ? Number(fraction.fractionAmount).toLocaleString('en-In', {
+                                                    minimumFractionDigits: 0,
+                                                    maximumFractionDigits: 2,
+                                                    style: 'currency',
+                                                    currency: 'INR'
+                                                  })
+                                                  : Number(fraction.fractionAmount).toLocaleString('en-In', {
+                                                    minimumFractionDigits: 0,
+                                                    maximumFractionDigits: 2
+                                                  })}
+                                            </td>
                                             <td className="text-sm">{item.fromSchemeName}</td>
                                             <td className="text-sm">{item.serviceManager}</td>
                                             <td className="text-sm">{fraction.folioNumber || item.folioNumber}</td>

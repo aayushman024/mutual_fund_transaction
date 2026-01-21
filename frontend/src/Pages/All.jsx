@@ -4,7 +4,6 @@ import FiltersBar from '../components/FiltersBar'
 import { useDispatch, useSelector } from 'react-redux'
 import { getAllSMNames, getFilteredTransactions } from '../redux/allTransactions/AllTransactionsAction'
 import { BsArrowRight } from "react-icons/bs";
-import { FaDownload } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast'
 import { formatDateDDShortMonthNameYY } from '../utils/formatDate'
 import { color } from '../Statuscolor/color'
@@ -12,7 +11,6 @@ import Loader from '../components/Loader'
 import { FaSadTear } from 'react-icons/fa'
 import { getSavedFilters } from '../redux/savedFilters/SavedFiltersAction'
 import { getAllAmc, getRMNames } from '../redux/allFilterOptions/FilterOptionsAction'
-import { CgSpinner } from 'react-icons/cg'
 import NoteDropdown from '../components/NoteDropdown';
 import { updateNote } from '../redux/transactions/TransactionsAction'
 import { resetNoteUpdateStatus } from '../redux/transactions/TransactionSlice'
@@ -248,29 +246,9 @@ const All = () => {
             smNameOptions={['Unassigned', ...SmNamesList.filter(name => name && name.trim())]}
             statusOptions={statusList}
             approvalStatusOptions={approvalStatusList}
+            handleExport={handleExport}         //  For Export button
+            exportLoading={exportLoading}       //  For Export button
           />
-          {permissions?.includes("export_all_transactions_data") && (
-            <div className='flex justify-end mr-5'>
-              <button
-                className={`flex items-center justify-center gap-2 w-40 px-4 py-2 mb-3 font-medium rounded-md border transition-colors duration-200 
-                  ${exportLoading
-                    ? 'bg-gray-200 border-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'border-gray-300 hover:border-blue-600 hover:bg-blue-500 hover:text-white'
-                  }`}
-                onClick={handleExport}
-                disabled={exportLoading}
-              >
-                {exportLoading ? (
-                  <CgSpinner className="animate-spin w-6 h-6" />
-                ) : (
-                  <>
-                    <FaDownload className="w-4 h-4" />
-                    <span>Export Data</span>
-                  </>
-                )}
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -290,8 +268,8 @@ const All = () => {
                 <th className='text-sm'>RM name</th>
                 <th className='text-sm'>AMC name</th>
                 <th className='text-sm'>Scheme name</th>
-                <th className='text-sm'>Amount</th>
                 <th className='text-sm'>Units</th>
+                <th className='text-sm'>Amount</th>
                 <th className='text-sm'>From scheme</th>
                 <th className='text-sm'>SM name</th>
                 <th className='text-sm'>Folio No.</th>
@@ -369,13 +347,22 @@ const All = () => {
                       <td><span className='w-44 two-line-ellipsis'>{item.relationshipManager}</span></td>
                       <td><span className='w-44 two-line-ellipsis'>{item.amcName}</span></td>
                       <td title={item.schemeName}><span className='w-44 two-line-ellipsis'>{item.schemeName}</span></td>
-                      <td>{Number(amount).toLocaleString('en-In', {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                        style: 'currency',
-                        currency: 'INR'
-                      })}</td>
                       <td>{item.transactionUnits}</td>
+                      <td>
+                        {amount == null || amount === ''
+                          ? ''
+                          : item.transactionUnits === 'Amount in next question' || !item.transactionUnits
+                            ? Number(amount).toLocaleString('en-In', {
+                              minimumFractionDigits: 0,
+                              maximumFractionDigits: 2,
+                              style: 'currency',
+                              currency: 'INR'
+                            })
+                            : Number(amount).toLocaleString('en-In', {
+                              minimumFractionDigits: 0,
+                              maximumFractionDigits: 3
+                            })}
+                      </td>
                       <td title={item.fromSchemeName}><span className='w-44 two-line-ellipsis'>{item.fromSchemeName}</span></td>
                       <td><span className='w-44 two-line-ellipsis'>{item.serviceManager || 'N/A'}</span></td>
                       <td>{folioNumber}</td>

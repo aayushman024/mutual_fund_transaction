@@ -14,7 +14,7 @@ function Protected({ children }) {
     const checkLoggedIn = async () => {
       dispatch(setLoading(true));
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/checkLoggedIn`, {
+        const response = await fetch(`${import.meta.env.VITE_LOGIN_API_URL}/auth/checkLoggedIn`, {
           method: "GET",
           credentials: 'include'
         });

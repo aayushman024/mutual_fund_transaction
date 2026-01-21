@@ -5,7 +5,7 @@ import SearchSelectMenu from "./SearchSelectMenu";
 import SortMenu from "./SortMenu";
 import { MdCurrencyRupee, MdFilterList } from "react-icons/md";
 import { FiSave } from "react-icons/fi";
-import { FaSearch } from "react-icons/fa";
+import { FaDownload, FaSearch, FaSpinner } from "react-icons/fa";
 import { CiCalendarDate } from "react-icons/ci";
 import { formatDateDDShortMonthNameYY } from "../utils/formatDate";
 import RelativeDateModal from "./RelativeDateModal";
@@ -54,6 +54,8 @@ function FiltersBar({
   reconcileStatusOptions,
   typeOptions,
   forOptions,
+  handleExport,   //  For Export button
+  exportLoading   //  For Export button
 }) {
   const [searchKeyword, setSearchKeyword] = useState("");
   const [selectedMenuOption, setSelectedMenuOption] = useState("family head");
@@ -66,6 +68,7 @@ function FiltersBar({
   const viewListBtn = useRef(null);
 
   const { all, addStatus } = useSelector((state) => state.savedFilters);
+  const { permissions } = useSelector((state) => state.user.userData || {});
 
   // Relative Date state
   const [isRelativeModalOpen, setIsRelativeModalOpen] = useState(false);
@@ -323,6 +326,23 @@ function FiltersBar({
         >
           Clear all
         </button>
+        
+        {/* Export Data button */}
+        {permissions?.includes("export_all_transactions_data") &&
+          (
+            <button
+              onClick={handleExport}
+              disabled={exportLoading}
+              className={`rounded-md border py-1 px-4 flex items-center gap-2 transition text-black ${exportLoading
+                ? 'bg-gray-200 border-gray-300 text-gray-500 cursor-not-allowed'
+                : 'border-gray-300 hover:border-blue-600 hover:bg-blue-500 hover:text-white'
+                }`}
+            >
+              {exportLoading
+                ? (<> <FaSpinner className="animate-spin" /> Exporting... </>)
+                : (<> <FaDownload /> Export </>)}
+            </button>
+          )}
       </div>
       <div className="flex items-center gap-x-2 gap-y-2 my-3 text-sm text-gray-700 flex-wrap">
         {filterConfig.amount && (
