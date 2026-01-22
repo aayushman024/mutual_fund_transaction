@@ -2,8 +2,10 @@ const Transactions = require("../../models/Transactions")
 const { toTitleCase } = require("../../utils/formatString")
 const { generateTransactionTableHTML } = require("../../utils/generateTransactionTable")
 const sendEmail = require("../../utils/sendEmail")
+const ExcelJS = require('exceljs');
+const dayjs = require('dayjs');
 
-exports.getRecoTransactions = async (req, res) => {
+const getRecoTransactions = async (req, res) => {
   let { minDate, maxDate, amcName, schemeName, rmName, type, sort, minAmount, maxAmount, searchBy, searchKey, reconcileStatus } = req.query
   const items = Number(req.query.items) || 20
   const page = Number(req.query.page) || 1
@@ -20,6 +22,7 @@ exports.getRecoTransactions = async (req, res) => {
     'PAN': 'panNumber',
   }
 
+  /* ---------------- DATE FILTER ---------------- */
   if (minDate) {
     minDate = new Date(minDate)
     filters.transactionPreference = { $gte: minDate }
@@ -33,6 +36,7 @@ exports.getRecoTransactions = async (req, res) => {
     filters.transactionPreference = { $gte: minDate, $lte: maxDate }
   }
 
+  /* ---------------- AMOUNT ---------------- */
   if (minAmount?.toString()) {
     filters.amount = { $gte: Number(minAmount) }
   }
@@ -43,6 +47,7 @@ exports.getRecoTransactions = async (req, res) => {
     filters.amount = { $gte: Number(minAmount), $lte: Number(maxAmount) }
   }
 
+  /* ---------------- BASIC FILTERS ---------------- */
   if (amcName) {
     filters.amcName = Array.isArray(amcName) ? { $in: amcName } : amcName
   }
@@ -56,7 +61,7 @@ exports.getRecoTransactions = async (req, res) => {
     filters.relationshipManager = Array.isArray(rmName) ? { $in: rmName.map(name => toTitleCase(name)) } : toTitleCase(rmName)
   }
 
-   // Type filter
+  /* ---------------- TYPE FILTER ---------------- */
   if (Array.isArray(type)) {
 
     const isSwitchSelected = type.includes('Switch');
@@ -74,14 +79,14 @@ exports.getRecoTransactions = async (req, res) => {
     if (typeFilters.length > 0) {
       filters.$or = typeFilters;
     }
-    
+
   } else if (type === "Switch") {
     filters.category = "switch";
   } else if (type) {
     filters.transactionType = type;
   }
 
-
+  /* ---------------- SEARCH ---------------- */
   if (searchBy && searchKey) {
     filters[searchByLookup[searchBy]] = { $regex: new RegExp(searchKey.trim(), 'i') }
   }
@@ -94,6 +99,7 @@ exports.getRecoTransactions = async (req, res) => {
   sortMap.set('amount-desc', { amount: -1 })
   let sortBy = sortMap.get(sort || 'trxdate-desc')
 
+  /* ---------------- SHOULD RECONCILE LOGIC ---------------- */
   let shouldRecoThenCondition = {
     $and: [
       { $eq: ["$status", "APPROVED"] },
@@ -101,7 +107,7 @@ exports.getRecoTransactions = async (req, res) => {
     ]
   }
 
-  
+
   let shouldRecoElseCondition = {
     $anyElementTrue: [
       {
@@ -175,6 +181,7 @@ exports.getRecoTransactions = async (req, res) => {
 
   filters.shouldReconcile = true;
 
+  /* ---------------- RECONCILE STATUS FILTER ---------------- */
   // Ensure reconcileStatus is an array
   if (reconcileStatus && !Array.isArray(reconcileStatus)) {
     reconcileStatus = [reconcileStatus];
@@ -198,6 +205,7 @@ exports.getRecoTransactions = async (req, res) => {
     };
   }
 
+  /* ---------------- AGGREGATION ---------------- */
   try {
     const transactions = await Transactions.aggregate([
       { $addFields: addStage },
@@ -266,7 +274,7 @@ exports.getRecoTransactions = async (req, res) => {
   }
 }
 
-exports.updateRecoTransactions = async (req, res) => {
+const updateRecoTransactions = async (req, res) => {
   const trxId = req.params.id;
   const userId = req.user?._id;
   const userEmail = req.user?.email;
@@ -352,7 +360,7 @@ exports.updateRecoTransactions = async (req, res) => {
 
       // ===== MAIN TRANSACTION =====
       if (status === 'minor_issues') {
-        transaction = await Transactions.findById( trxId );
+        transaction = await Transactions.findById(trxId);
         if (!transaction) throw new Error('Transaction not found');
 
         transaction.reconciliation = reconciliation;
@@ -409,12 +417,12 @@ exports.updateRecoTransactions = async (req, res) => {
 
       let flag = status === 'rejected' ? 'REJECTED' : 'CONTAINING MAJOR ISSUES';
       mailBody = generateTransactionTableHTML(transaction, flag, fractIdx);
-      // await sendEmail({
-      //   toAddress: userEmail,
-      //   subject: 'Reconciliation Status Update',
-      //   body: mailBody,
-      //   ccAddress: 'pramod@niveshonline.com,mona@niveshonline.com,vilakshan@niveshonline.com,ops@niveshonline.com,ved@niveshonline.com'
-      // })
+      await sendEmail({
+        toAddress: userEmail,
+        subject: 'Reconciliation Status Update',
+        body: mailBody,
+        ccAddress: 'pramod@niveshonline.com,mona@niveshonline.com,vilakshan@niveshonline.com,ops@niveshonline.com,ved@niveshonline.com'
+      })
     }
     res.status(200).json({
       message: 'Transaction updated while reconciliation',
@@ -426,7 +434,7 @@ exports.updateRecoTransactions = async (req, res) => {
   }
 };
 
-exports.approveReconciliation = async (req, res) => {
+const approveReconciliation = async (req, res) => {
   const trxId = req.params.id;
   const userId = req.user?._id;
   const { status, fractionId, approve } = req.body;
@@ -493,6 +501,368 @@ exports.approveReconciliation = async (req, res) => {
   }
 };
 
+const exportRecoTransactions = async (req, res) => {
+  const permissions = req.user?.permissions || [];
+
+  if (!permissions.includes('export_all_transactions_data')) {
+    return res.status(403).json({ error: 'Export Permission denied' });
+  }
+
+  try {
+    let {
+      minDate, maxDate, amcName, schemeName, rmName, type, sort,
+      minAmount, maxAmount, searchBy, searchKey, reconcileStatus
+    } = req.query;
+
+    schemeName = schemeName?.replace(/\(G\)$/, '')?.trim();
+
+    let filters = {};
+    let filterStage2 = {};
+
+    const searchByLookup = {
+      'family head': 'familyHead',
+      'investor name': 'investorName',
+      'PAN': 'panNumber',
+    };
+
+    /* ---------------- DATE FILTER ---------------- */
+    if (minDate) {
+      minDate = new Date(minDate);
+      filters.transactionPreference = { $gte: minDate };
+    }
+    if (maxDate) {
+      maxDate = new Date(maxDate);
+      maxDate.setUTCHours(23, 59, 59);
+      filters.transactionPreference = { $lte: maxDate };
+    }
+    if (minDate && maxDate) {
+      filters.transactionPreference = { $gte: minDate, $lte: maxDate };
+    }
+
+    /* ---------------- AMOUNT ---------------- */
+    if (minAmount?.toString()) filters.amount = { $gte: Number(minAmount) };
+    if (maxAmount?.toString()) filters.amount = { $lte: Number(maxAmount) };
+    if (minAmount && maxAmount) {
+      filters.amount = { $gte: Number(minAmount), $lte: Number(maxAmount) };
+    }
+
+    /* ---------------- BASIC FILTERS ---------------- */
+    if (amcName) filters.amcName = Array.isArray(amcName) ? { $in: amcName } : amcName;
+
+    if (schemeName) {
+      filters.$or = [{ schemeName }, { fromSchemeName: schemeName }];
+    }
+
+    if (rmName) {
+      filters.relationshipManager = Array.isArray(rmName)
+        ? { $in: rmName.map(n => toTitleCase(n)) }
+        : toTitleCase(rmName);
+    }
+
+    /* ---------------- TYPE FILTER ---------------- */
+    if (Array.isArray(type)) {
+      const isSwitch = type.includes('Switch');
+      const nonSwitch = type.filter(t => t !== 'Switch');
+      const or = [];
+
+      if (isSwitch) or.push({ category: 'switch' });
+      if (nonSwitch.length) or.push({ transactionType: { $in: nonSwitch } });
+
+      if (or.length) filters.$or = or;
+    } else if (type === 'Switch') {
+      filters.category = 'switch';
+    } else if (type) {
+      filters.transactionType = type;
+    }
+
+    /* ---------------- SEARCH ---------------- */
+    if (searchBy && searchKey) {
+      filters[searchByLookup[searchBy]] = {
+        $regex: new RegExp(searchKey.trim(), 'i')
+      };
+    }
+
+    /* ---------------- SORT ---------------- */
+    const sortMap = new Map();
+    sortMap.set('trxdate-asc', { transactionPreference: 1 });
+    sortMap.set('trxdate-desc', { transactionPreference: -1 });
+    sortMap.set('amount-asc', { amount: 1 });
+    sortMap.set('amount-desc', { amount: -1 });
+    const sortBy = sortMap.get(sort || 'trxdate-desc');
+
+    /* ---------------- SHOULD RECONCILE LOGIC ---------------- */
+    let shouldRecoThenCondition = {
+      $and: [
+        { $eq: ["$status", "APPROVED"] },
+        { $not: ["$reconciliation.reconcileStatus"] }
+      ]
+    };
+
+    let shouldRecoElseCondition = {
+      $anyElementTrue: [{
+        $map: {
+          input: "$transactionFractions",
+          in: {
+            $and: [
+              { $eq: ["$$this.status", "APPROVED"] },
+              { $not: ["$$this.reconciliation.reconcileStatus"] }
+            ]
+          }
+        }
+      }]
+    };
+
+    if (permissions.includes('reconcile_approval_approve')) {
+      shouldRecoThenCondition = {
+        $or: [
+          {
+            $and: [
+              { $eq: ["$status", "APPROVED"] },
+              { $not: ["$reconciliation.reconcileStatus"] }
+            ]
+          },
+          {
+            $in: ["$reconciliation.reconcileStatus", [
+              "RECONCILED_WITH_MAJOR_REQUESTED",
+              "RECONCILIATION_REJECTED_REQUEST"
+            ]]
+          }
+        ]
+      };
+
+      shouldRecoElseCondition = {
+        $anyElementTrue: [{
+          $map: {
+            input: "$transactionFractions",
+            in: {
+              $or: [
+                {
+                  $and: [
+                    { $eq: ["$$this.status", "APPROVED"] },
+                    { $not: ["$$this.reconciliation.reconcileStatus"] }
+                  ]
+                },
+                {
+                  $in: ["$$this.reconciliation.reconcileStatus", [
+                    "RECONCILED_WITH_MAJOR_REQUESTED",
+                    "RECONCILIATION_REJECTED_REQUEST"
+                  ]]
+                }
+              ]
+            }
+          }
+        }]
+      };
+    }
+
+    filters.shouldReconcile = true;
+
+    const addStage = {
+      shouldReconcile: {
+        $cond: {
+          if: { $eq: ["$hasFractions", false] },
+          then: shouldRecoThenCondition,
+          else: shouldRecoElseCondition
+        }
+      }
+    };
+
+    /* ---------------- RECONCILE STATUS FILTER ---------------- */
+    if (reconcileStatus && !Array.isArray(reconcileStatus)) {
+      reconcileStatus = [reconcileStatus];
+    }
+
+    if (reconcileStatus?.length) {
+      filterStage2 = {
+        $or: [
+          {
+            hasFractions: false,
+            'reconciliation.reconcileStatus': { $in: reconcileStatus }
+          },
+          {
+            hasFractions: true,
+            transactionFractions: {
+              $elemMatch: {
+                'reconciliation.reconcileStatus': { $in: reconcileStatus }
+              }
+            }
+          }
+        ]
+      };
+    }
+
+    /* ---------------- AGGREGATION ---------------- */
+    const transactions = await Transactions.aggregate([
+      { $addFields: addStage },
+      { $match: filters },
+      { $match: filterStage2 },
+      { $sort: sortBy }
+    ]);
+
+    /* ---------------- EXCEL ---------------- */
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Reconciliation');
+
+    //Sheet columns
+    sheet.columns = [
+      { header: 'S. No.',              key: 'sNo',                   width: 8 },
+      { header: 'Fraction S.No.',      key: 'fractionSrNo',          width: 10 },
+      { header: 'TS Type',             key: 'tsType',                width: 15 },
+      { header: 'Preferred Date',      key: 'preferredDate',         width: 15 },
+      { header: 'Ops Exec Date',       key: 'opsExecDate',           width: 15 },
+      { header: 'Transaction type',    key: 'transactionType',       width: 20 },
+      { header: 'Pan number',          key: 'panNumber',             width: 15 },
+      { header: 'Investor name',       key: 'investorName',          width: 25 },
+      { header: 'Family head',         key: 'familyHead',            width: 25 },
+      { header: 'RM name',             key: 'relationshipManager',   width: 25 },
+      { header: 'AMC name',            key: 'amcName',               width: 35 },
+      { header: 'Scheme name',         key: 'schemeName',            width: 35 },
+      { header: 'Units',               key: 'transactionUnits',      width: 15 },
+      { header: 'Amount',              key: 'amount',                width: 15 },
+      { header: 'From scheme',         key: 'fromScheme',            width: 35 },
+      { header: 'SM name',             key: 'serviceManager',        width: 25 },
+      { header: 'Folio No.',           key: 'folioNo',               width: 20 },
+      { header: 'From scheme option',  key: 'fromSchemeOption',      width: 20 },
+      { header: 'Scheme Option',       key: 'schemeOption',          width: 20 },
+      { header: 'Frequency',           key: 'frequency',             width: 15 },
+      { header: 'Registrant',          key: 'registrantName',        width: 20 },
+      { header: 'Transaction for',     key: 'transactionFor',        width: 20 },
+      { header: 'Payment mode',        key: 'paymentMode',           width: 20 },
+      { header: 'First trx amount',    key: 'firstTransactionAmount',width: 20 },
+      { header: 'SIP/SWP/STP date',    key: 'sipSwpStpDate',         width: 20 },
+      { header: 'SIP Pause month',     key: 'sipPauseMonth',         width: 20 },
+      { header: 'Tenure of SIP',       key: 'tenure',                width: 15 },
+      { header: 'Approval Status',     key: 'approvalStatus',        width: 20 },
+      { header: 'Order ID',            key: 'orderId',               width: 20 },
+      { header: 'Order Platform',      key: 'orderPlatform',         width: 20 },
+      { header: 'Cheque No.',          key: 'chequeNumber',          width: 20 },
+      { header: 'Actions/Status',      key: 'actionOrStatus',          width: 20 },
+    ];
+
+    let serialNo = 1;
+
+    transactions.forEach((txn) => {
+      const validations = txn.validations || [];
+      const opsExecDate = validations.length
+        ? validations[validations.length - 1]?.validatedAt
+        : null;
+
+      // 1 MAIN TRANSACTION ROW
+      sheet.addRow({
+        sNo: serialNo,
+        fractionSrNo: '',
+        tsType: 'Main',
+        preferredDate: txn.transactionPreference
+          ? dayjs(txn.transactionPreference).format('YYYY-MM-DD')
+          : '',
+        opsExecDate: opsExecDate
+          ? dayjs(opsExecDate).format('YYYY-MM-DD')
+          : '',
+        transactionType: txn.transactionType,
+        panNumber: txn.panNumber,
+        investorName: txn.investorName,
+        familyHead: txn.familyHead,
+        relationshipManager: txn.relationshipManager,
+        amcName: txn.amcName,
+        schemeName: txn.schemeName,
+        transactionUnits: txn.transactionUnits || '',
+        amount: txn.amount,
+        fromScheme: txn.fromSchemeName || '',
+        serviceManager: txn.serviceManager,
+        folioNo: txn.folioNumber,
+        fromSchemeOption: txn.fromSchemeOption || '',
+        schemeOption: txn.schemeOption || '',
+        frequency: txn.frequency || '',
+        registrantName: txn.registrantName || '',
+        transactionFor: txn.transactionFor,
+        paymentMode: txn.paymentMode || '',
+        firstTransactionAmount: txn.firstTransactionAmount || '',
+        sipSwpStpDate: txn.sipSwpStpDate
+          ? dayjs(txn.sipSwpStpDate).format('YYYY-MM-DD')
+          : '',
+        sipPauseMonth: txn.sipPauseMonth || '',
+        tenure: txn.tenure || '',
+        approvalStatus: txn.approvalStatus,
+        orderId: txn.orderId,
+        orderPlatform: txn.orderPlatform,
+        chequeNumber: txn.chequeNumber || '',
+        actionOrStatus: txn.reconciliation?.reconcileStatus || 'PENDING',
+      });
+
+      // 2 FRACTION ROWS (if any)
+      if (txn.hasFractions && Array.isArray(txn.transactionFractions)) {
+        txn.transactionFractions.forEach((fraction, fIdx) => {
+          const fValidations = fraction.validations || [];
+          const fOpsExecDate = fValidations.length
+            ? fValidations[fValidations.length - 1]?.validatedAt
+            : null;
+
+          sheet.addRow({
+            sNo: '',
+            fractionSrNo: `${serialNo}.${fIdx + 1}`,
+            tsType: 'Fraction',
+            preferredDate: fraction.transactionDate
+              ? dayjs(fraction.transactionDate).format('YYYY-MM-DD')
+              : '',
+            opsExecDate: fOpsExecDate
+              ? dayjs(fOpsExecDate).format('YYYY-MM-DD')
+              : '',
+            transactionType: txn.transactionType,
+            panNumber: txn.panNumber,
+            investorName: txn.investorName,
+            familyHead: txn.familyHead,
+            relationshipManager: txn.relationshipManager,
+            amcName: txn.amcName,
+            schemeName: txn.schemeName,
+            transactionUnits: txn.transactionUnits || '',
+            amount: fraction.fractionAmount,
+            fromScheme: txn.fromSchemeName || '',
+            serviceManager: txn.serviceManager,
+            folioNo: fraction.folioNumber || txn.folioNumber,
+            fromSchemeOption: txn.fromSchemeOption || '',
+            schemeOption: txn.schemeOption || '',
+            frequency: txn.frequency || '',
+            registrantName: txn.registrantName || '',
+            transactionFor: txn.transactionFor,
+            paymentMode: txn.paymentMode || '',
+            firstTransactionAmount: txn.firstTransactionAmount || '',
+            sipSwpStpDate: fraction.transactionDate
+              ? dayjs(fraction.transactionDate).format('YYYY-MM-DD')
+              : '',
+            sipPauseMonth: txn.sipPauseMonth || '',
+            tenure: txn.tenure || '',
+            approvalStatus: fraction.approvalStatus,
+            orderId: fraction.orderId || txn.orderId,
+            orderPlatform: fraction.orderPlatform || txn.orderPlatform,
+            chequeNumber: txn.chequeNumber || '',
+            actionOrStatus:
+              fraction.reconciliation?.reconcileStatus || 'PENDING',
+          });
+        });
+      }
+
+      serialNo++;
+    });
+
+    // Stream file to client
+    const ts = dayjs().utcOffset(330).format('YYYYMMDD_HHmm');
+    const filename = `TPR_reconciliation_${ts}.xlsx`;
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+
+    await workbook.xlsx.write(res);
+    res.end();
+
+  } catch (error) {
+    console.error('Reco export error:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
 
 // REUSABLE UTITLITY FUNCTIONS
 const updateTransactionFraction = async (trxId, fractionId, updates) => {
@@ -518,4 +888,11 @@ const swapValues = (target, field, source, sourceField = field) => {
     source[sourceField] = newValue;
     target.reconciliation[field] = oldValue;
   }
+};
+
+module.exports = {
+  getRecoTransactions,
+  updateRecoTransactions,
+  approveReconciliation,
+  exportRecoTransactions,
 };

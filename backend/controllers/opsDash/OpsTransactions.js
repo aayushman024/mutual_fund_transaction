@@ -402,7 +402,7 @@ const getTransactionsFilterByFamilyHead = async (req, res) => {
                 $or: [
                   // Pending fraction
                   { $eq: ["$$this.status", "PENDING"] },
-                  
+
                   // Rejected fraction recently (using validations if available)
                   {
                     $and: [
@@ -811,10 +811,10 @@ const updateOrderId = async (req, res) => {
 
       // detect changes
       if (oldFraction.orderId !== orderId) {
-        changes.push( `Order Id | ${oldFraction.orderId || ""} | ${orderId}` );
+        changes.push(`Order Id | ${oldFraction.orderId || ""} | ${orderId}`);
       }
-       if (oldFraction.orderPlatform !== platform) {
-        changes.push( `Order Platform | ${oldFraction.orderPlatform || ""} | ${platform || ""}` );
+      if (oldFraction.orderPlatform !== platform) {
+        changes.push(`Order Platform | ${oldFraction.orderPlatform || ""} | ${platform || ""}`);
       }
 
       transaction = await Transactions.findOneAndUpdate(
@@ -979,6 +979,7 @@ const filteredTransactions = async (req, res) => {
     return [];
   };
 
+  /* ---------------- DATE FILTER ---------------- */
   // Stage 1 filters
   if (minDate) {
     minDate = new Date(minDate);
@@ -993,6 +994,7 @@ const filteredTransactions = async (req, res) => {
     filterStage1.transactionPreference = { $gte: minDate, $lte: maxDate };
   }
 
+  /* ---------------- BASIC FILTERS ---------------- */
   if (amcName) {
     filterStage1.amcName = Array.isArray(amcName) ? { $in: amcName } : amcName;
   }
@@ -1027,6 +1029,7 @@ const filteredTransactions = async (req, res) => {
     if (val.length) filterStage1.transactionFor = { $in: val };
   }
 
+  /* ---------------- TYPE FILTER ---------------- */
   if (type) {
     const types = toArray(type);
 
@@ -1084,7 +1087,7 @@ const filteredTransactions = async (req, res) => {
   if (reconcileStatus && reconcileStatus.length) {
     const hasNotExist = reconcileStatus.includes('NOT-EXIST');
     reconcileStatus = reconcileStatus.filter(status => status !== 'NOT-EXIST');
-  
+
     if (hasNotExist) {
       const conditions = [{ $exists: false }];
       if (reconcileStatus.length) {
@@ -1155,7 +1158,7 @@ const filteredTransactions = async (req, res) => {
       { $skip: skipItems },
       { $limit: items }
       ,
-       // --- populate note.editedBy ---
+      // --- populate note.editedBy ---
       {
         $lookup: {
           from: 'users',
@@ -1325,6 +1328,7 @@ const filteredHistoryTransactions = async (req, res) => {
     return [];
   };
 
+  /* ---------------- DATE FILTER ---------------- */
   // Stage 1 filters - date filters now use opsExecDate instead of transactionPreference
   let dateFilter = {};
   if (minDate || maxDate) {
@@ -1340,6 +1344,7 @@ const filteredHistoryTransactions = async (req, res) => {
     }
   }
 
+  /* ---------------- BASIC FILTERS ---------------- */
   if (amcName) {
     filterStage1.amcName = Array.isArray(amcName) ? { $in: amcName } : amcName;
   }
@@ -1374,6 +1379,7 @@ const filteredHistoryTransactions = async (req, res) => {
     if (val.length) filterStage1.transactionFor = { $in: val };
   }
 
+  /* ---------------- TYPE FILTER ---------------- */
   if (type) {
     const types = toArray(type);
 
@@ -1511,13 +1517,13 @@ const filteredHistoryTransactions = async (req, res) => {
 
     const dateMatchStage = (minDate || maxDate)
       ? {
-          $match: {
-            $or: [
-              { lastValidatedAt: dateFilter },
-              { 'transactionFractions.lastValidatedAt': dateFilter }
-            ]
-          }
+        $match: {
+          $or: [
+            { lastValidatedAt: dateFilter },
+            { 'transactionFractions.lastValidatedAt': dateFilter }
+          ]
         }
+      }
       : null;
 
     // unified fallback for missing validation dates
@@ -1639,7 +1645,7 @@ const updateApprovalStatus = async (req, res) => {
       const update = {
         'transactionFractions.$.status': status,
         'transactionFractions.$.approvalStatus': approvalStatus,
-        $push: {'transactionFractions.$.validations': validations}
+        $push: { 'transactionFractions.$.validations': validations }
       }
       transaction = await Transactions.findOneAndUpdate({
         _id: transactionId, 'transactionFractions._id': fractionId
@@ -1879,177 +1885,177 @@ const exportAllTransactions = async (req, res) => {
 
   try {
     let {
-    minDate, maxDate, amcName, schemeName, rmName, type, orderId, sort,
-    minAmount, maxAmount, smName, transactionFor, status, approvalStatus, searchBy, searchKey, reconcileStatus
-  } = req.query;
-  schemeName = schemeName?.replace(/\(G\)$/, '')?.trim();
-  let filterStage1 = {};
-  let filterStage2 = {};
-  let fractionFilters = {};
-  const searchByLookup = {
-    'family head': 'familyHead',
-    'investor name': 'investorName',
-    'PAN': 'panNumber',
-  };
-  //Ensures all filter logic can use .includes, .map, $in operators safely.
-  //Prevents crashes on .map() when value is a string.
-  const toArray = (value) => {
-    if (Array.isArray(value)) return value;
-    if (typeof value === 'string') return value.split(',').map(v => v.trim());
-    if (value != null) return [value];
-    return [];
-  };
+      minDate, maxDate, amcName, schemeName, rmName, type, orderId, sort,
+      minAmount, maxAmount, smName, transactionFor, status, approvalStatus, searchBy, searchKey, reconcileStatus
+    } = req.query;
+    schemeName = schemeName?.replace(/\(G\)$/, '')?.trim();
+    let filterStage1 = {};
+    let filterStage2 = {};
+    let fractionFilters = {};
+    const searchByLookup = {
+      'family head': 'familyHead',
+      'investor name': 'investorName',
+      'PAN': 'panNumber',
+    };
+    //Ensures all filter logic can use .includes, .map, $in operators safely.
+    //Prevents crashes on .map() when value is a string.
+    const toArray = (value) => {
+      if (Array.isArray(value)) return value;
+      if (typeof value === 'string') return value.split(',').map(v => v.trim());
+      if (value != null) return [value];
+      return [];
+    };
 
-  // Stage 1 filters
-  if (minDate) {
-    minDate = new Date(minDate);
-    filterStage1.transactionPreference = { $gte: minDate };
-  }
-  if (maxDate) {
-    maxDate = new Date(maxDate);
-    maxDate.setUTCHours(23, 59, 59)
-    filterStage1.transactionPreference = { $lte: maxDate };
-  }
-  if (minDate && maxDate) {
-    filterStage1.transactionPreference = { $gte: minDate, $lte: maxDate };
-  }
+    // Stage 1 filters
+    if (minDate) {
+      minDate = new Date(minDate);
+      filterStage1.transactionPreference = { $gte: minDate };
+    }
+    if (maxDate) {
+      maxDate = new Date(maxDate);
+      maxDate.setUTCHours(23, 59, 59)
+      filterStage1.transactionPreference = { $lte: maxDate };
+    }
+    if (minDate && maxDate) {
+      filterStage1.transactionPreference = { $gte: minDate, $lte: maxDate };
+    }
 
-  if (amcName) {
-    filterStage1.amcName = Array.isArray(amcName) ? { $in: amcName } : amcName;
-  }
-  if (schemeName) {
-    filterStage1.$or = [
-      { schemeName: schemeName },
-      { fromSchemeName: schemeName }
-    ];
-  }
-  if (rmName) {
-    filterStage1.relationshipManager = Array.isArray(rmName) ? { $in: rmName.map(name => toTitleCase(name)) } : toTitleCase(rmName);
-  }
-  if (orderId) {
-    filterStage1.orderId = orderId;
-  }
-
-  if (smName) {
-    const s = toArray(smName).map(n => toTitleCase(n));
-    if (s.includes('Unassigned')) {
-      // If "Unassigned" is selected, filter for empty or null serviceManager
+    if (amcName) {
+      filterStage1.amcName = Array.isArray(amcName) ? { $in: amcName } : amcName;
+    }
+    if (schemeName) {
       filterStage1.$or = [
-        { serviceManager: { $in: s.filter(n => n !== 'Unassigned') } },
-        { serviceManager: { $in: ['', null] } }
+        { schemeName: schemeName },
+        { fromSchemeName: schemeName }
       ];
-    } else {
-      filterStage1.serviceManager = { $in: s };
     }
-  }
-
-  if (transactionFor) {
-    const val = toArray(transactionFor);
-    if (val.length) filterStage1.transactionFor = { $in: val };
-  }
-
-  if (type) {
-    const types = toArray(type);
-
-    const nonSwitchTypes = types.filter(t => t !== 'Switch');
-    const isSwitchSelected = types.includes('Switch');
-
-    const typeFilters = [];
-
-    if (nonSwitchTypes.length) {
-      typeFilters.push({ transactionType: { $in: nonSwitchTypes } });
+    if (rmName) {
+      filterStage1.relationshipManager = Array.isArray(rmName) ? { $in: rmName.map(name => toTitleCase(name)) } : toTitleCase(rmName);
+    }
+    if (orderId) {
+      filterStage1.orderId = orderId;
     }
 
-    if (isSwitchSelected) {
-      typeFilters.push({ category: 'switch' });
-    }
-
-    if (typeFilters.length === 1) {
-      Object.assign(filterStage1, typeFilters[0]);
-    } else if (typeFilters.length > 1) {
-      filterStage1.$or = typeFilters;
-    }
-  }
-
-
-  // stage 2 filters 
-  // Ensure status and reconcileStatus are arrays
-  if (status && !Array.isArray(status)) {
-    status = [status];
-  }
-  if (reconcileStatus && !Array.isArray(reconcileStatus)) {
-    reconcileStatus = [reconcileStatus];
-  }
-
-  // Stage 2 filters for status
-  if (status) {
-    const includeStatuses = status.filter(s => !s.startsWith('NOT-'));
-    const excludeStatuses = status.filter(s => s.startsWith('NOT-')).map(s => s.slice(4));
-
-    if (includeStatuses.length || excludeStatuses.length) {
-      filterStage2.status = {};
-      fractionFilters['transactionFractions.status'] = {};
-
-      if (includeStatuses.length) {
-        filterStage2.status.$in = includeStatuses;
-        fractionFilters['transactionFractions.status'].$in = includeStatuses;
-      }
-      if (excludeStatuses.length) {
-        filterStage2.status.$nin = excludeStatuses;
-        fractionFilters['transactionFractions.status'].$nin = excludeStatuses;
+    if (smName) {
+      const s = toArray(smName).map(n => toTitleCase(n));
+      if (s.includes('Unassigned')) {
+        // If "Unassigned" is selected, filter for empty or null serviceManager
+        filterStage1.$or = [
+          { serviceManager: { $in: s.filter(n => n !== 'Unassigned') } },
+          { serviceManager: { $in: ['', null] } }
+        ];
+      } else {
+        filterStage1.serviceManager = { $in: s };
       }
     }
-  }
-  
-  // Stage 2 filters for reconcileStatus
-  if (reconcileStatus && reconcileStatus.length) {
-    const hasNotExist = reconcileStatus.includes('NOT-EXIST');
-    reconcileStatus = reconcileStatus.filter(status => status !== 'NOT-EXIST');
-  
-    if (hasNotExist) {
-      const conditions = [{ $exists: false }];
-      if (reconcileStatus.length) {
-        conditions.unshift({ $in: reconcileStatus });
-      }
-      filterStage2['$or'] = conditions.map(condition => ({ 'reconciliation.reconcileStatus': condition }));
-      fractionFilters['$or'] = conditions.map(condition => ({ 'transactionFractions.reconciliation.reconcileStatus': condition }));
-    } else {
-      filterStage2['reconciliation.reconcileStatus'] = { $in: reconcileStatus };
-      fractionFilters['transactionFractions.reconciliation.reconcileStatus'] = { $in: reconcileStatus };
+
+    if (transactionFor) {
+      const val = toArray(transactionFor);
+      if (val.length) filterStage1.transactionFor = { $in: val };
     }
-  }
 
-  // approvalStatus filter
-  const approvals = toArray(approvalStatus);
-  if (approvals.length) {
-    filterStage2.approvalStatus = { $in: approvals };
-    fractionFilters['transactionFractions.approvalStatus'] = { $in: approvals };
-  }
+    if (type) {
+      const types = toArray(type);
 
-  if (minAmount?.toString()) {
-    filterStage2.amount = { $gte: Number(minAmount) };
-    fractionFilters['transactionFractions.fractionAmount'] = { $gte: Number(minAmount) };
-  }
-  if (maxAmount?.toString()) {
-    filterStage2.amount = { $lte: Number(maxAmount) };
-    fractionFilters['transactionFractions.fractionAmount'] = { $lte: Number(maxAmount) };
-  }
-  if (minAmount?.toString() && maxAmount?.toString()) {
-    filterStage2.amount = { $gte: Number(minAmount), $lte: Number(maxAmount) };
-    fractionFilters['transactionFractions.fractionAmount'] = { $gte: Number(minAmount), $lte: Number(maxAmount) };
-  }
+      const nonSwitchTypes = types.filter(t => t !== 'Switch');
+      const isSwitchSelected = types.includes('Switch');
 
-  if (searchBy && searchKey) {
-    filterStage1[searchByLookup[searchBy]] = { $regex: new RegExp(searchKey.trim(), 'i') };
-  }
+      const typeFilters = [];
 
-  // sorting options
-  const sortMap = new Map();
-  sortMap.set('trxdate-asc', { transactionPreference: 1 });
-  sortMap.set('trxdate-desc', { transactionPreference: -1 });
-  sortMap.set('amount-asc', { amount: 1 });
-  sortMap.set('amount-desc', { amount: -1 });
-  let sortBy = sortMap.get(sort || 'trxdate-desc');
+      if (nonSwitchTypes.length) {
+        typeFilters.push({ transactionType: { $in: nonSwitchTypes } });
+      }
+
+      if (isSwitchSelected) {
+        typeFilters.push({ category: 'switch' });
+      }
+
+      if (typeFilters.length === 1) {
+        Object.assign(filterStage1, typeFilters[0]);
+      } else if (typeFilters.length > 1) {
+        filterStage1.$or = typeFilters;
+      }
+    }
+
+
+    // stage 2 filters 
+    // Ensure status and reconcileStatus are arrays
+    if (status && !Array.isArray(status)) {
+      status = [status];
+    }
+    if (reconcileStatus && !Array.isArray(reconcileStatus)) {
+      reconcileStatus = [reconcileStatus];
+    }
+
+    // Stage 2 filters for status
+    if (status) {
+      const includeStatuses = status.filter(s => !s.startsWith('NOT-'));
+      const excludeStatuses = status.filter(s => s.startsWith('NOT-')).map(s => s.slice(4));
+
+      if (includeStatuses.length || excludeStatuses.length) {
+        filterStage2.status = {};
+        fractionFilters['transactionFractions.status'] = {};
+
+        if (includeStatuses.length) {
+          filterStage2.status.$in = includeStatuses;
+          fractionFilters['transactionFractions.status'].$in = includeStatuses;
+        }
+        if (excludeStatuses.length) {
+          filterStage2.status.$nin = excludeStatuses;
+          fractionFilters['transactionFractions.status'].$nin = excludeStatuses;
+        }
+      }
+    }
+
+    // Stage 2 filters for reconcileStatus
+    if (reconcileStatus && reconcileStatus.length) {
+      const hasNotExist = reconcileStatus.includes('NOT-EXIST');
+      reconcileStatus = reconcileStatus.filter(status => status !== 'NOT-EXIST');
+
+      if (hasNotExist) {
+        const conditions = [{ $exists: false }];
+        if (reconcileStatus.length) {
+          conditions.unshift({ $in: reconcileStatus });
+        }
+        filterStage2['$or'] = conditions.map(condition => ({ 'reconciliation.reconcileStatus': condition }));
+        fractionFilters['$or'] = conditions.map(condition => ({ 'transactionFractions.reconciliation.reconcileStatus': condition }));
+      } else {
+        filterStage2['reconciliation.reconcileStatus'] = { $in: reconcileStatus };
+        fractionFilters['transactionFractions.reconciliation.reconcileStatus'] = { $in: reconcileStatus };
+      }
+    }
+
+    // approvalStatus filter
+    const approvals = toArray(approvalStatus);
+    if (approvals.length) {
+      filterStage2.approvalStatus = { $in: approvals };
+      fractionFilters['transactionFractions.approvalStatus'] = { $in: approvals };
+    }
+
+    if (minAmount?.toString()) {
+      filterStage2.amount = { $gte: Number(minAmount) };
+      fractionFilters['transactionFractions.fractionAmount'] = { $gte: Number(minAmount) };
+    }
+    if (maxAmount?.toString()) {
+      filterStage2.amount = { $lte: Number(maxAmount) };
+      fractionFilters['transactionFractions.fractionAmount'] = { $lte: Number(maxAmount) };
+    }
+    if (minAmount?.toString() && maxAmount?.toString()) {
+      filterStage2.amount = { $gte: Number(minAmount), $lte: Number(maxAmount) };
+      fractionFilters['transactionFractions.fractionAmount'] = { $gte: Number(minAmount), $lte: Number(maxAmount) };
+    }
+
+    if (searchBy && searchKey) {
+      filterStage1[searchByLookup[searchBy]] = { $regex: new RegExp(searchKey.trim(), 'i') };
+    }
+
+    // sorting options
+    const sortMap = new Map();
+    sortMap.set('trxdate-asc', { transactionPreference: 1 });
+    sortMap.set('trxdate-desc', { transactionPreference: -1 });
+    sortMap.set('amount-asc', { amount: 1 });
+    sortMap.set('amount-desc', { amount: -1 });
+    let sortBy = sortMap.get(sort || 'trxdate-desc');
 
     // Aggregation 
     const allTxns = await Transactions.aggregate([
@@ -2070,7 +2076,7 @@ const exportAllTransactions = async (req, res) => {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Transactions');
     sheet.columns = [
-      { header: 'S. No.',              key: 'sNo',                   width: 10 },
+      { header: 'S. No.',              key: 'sNo',                   width: 8 },
       { header: 'TS Type',             key: 'tsType',                width: 15 },
       { header: 'Status',              key: 'status',                width: 15 },
       { header: 'Transaction date',    key: 'transactionDate',       width: 20 },
@@ -2080,11 +2086,11 @@ const exportAllTransactions = async (req, res) => {
       { header: 'Investor name',       key: 'investorName',          width: 25 },
       { header: 'Family head',         key: 'familyHead',            width: 25 },
       { header: 'RM name',             key: 'relationshipManager',   width: 25 },
-      { header: 'AMC name',            key: 'amcName',               width: 25 },
-      { header: 'Scheme name',         key: 'schemeName',            width: 25 },
-      { header: 'Amount',              key: 'amount',                width: 15 },
+      { header: 'AMC name',            key: 'amcName',               width: 35 },
+      { header: 'Scheme name',         key: 'schemeName',            width: 35 },
       { header: 'Units',               key: 'transactionUnits',      width: 15 },
-      { header: 'From scheme',         key: 'fromScheme',            width: 20 },
+      { header: 'Amount',              key: 'amount',                width: 15 },
+      { header: 'From scheme',         key: 'fromScheme',            width: 35 },
       { header: 'SM name',             key: 'serviceManager',        width: 25 },
       { header: 'Folio No.',           key: 'folioNo',               width: 20 },
       { header: 'From scheme option',  key: 'fromSchemeOption',      width: 20 },
@@ -2129,7 +2135,7 @@ const exportAllTransactions = async (req, res) => {
         transactionFor: txn.transactionFor,
         paymentMode: txn.paymentMode || '',
         firstTransactionAmount: txn.firstTransactionAmount || '',
-        sipSwpStpDate: txn.hasFractions 
+        sipSwpStpDate: txn.hasFractions
           ? (txn.transactionFractions.transactionDate ? dayjs(txn.transactionFractions.transactionDate).format('YYYY-MM-DD') : '')
           : (txn.sipSwpStpDate ? dayjs(txn.sipSwpStpDate).format('YYYY-MM-DD') : ''),
         sipPauseMonth: txn.sipPauseMonth || '',
@@ -2417,7 +2423,7 @@ const exportThTransactions = async (req, res) => {
     const sheet = workbook.addWorksheet('Transaction History');
     sheet.columns = [
       { header: 'S. No.',             key: 'sNo' },
-      { header: 'TS Type',            key: 'tsType',                 width: 10 },
+      { header: 'TS Type',            key: 'tsType',                 width: 8  },
       { header: 'Status',             key: 'status',                 width: 15 },
       { header: 'Reconcile Status',   key: 'reconcileStatus',        width: 15 },
       { header: 'Preferred date',     key: 'preferredDate',          width: 15 },
@@ -2427,11 +2433,11 @@ const exportThTransactions = async (req, res) => {
       { header: 'Investor name',      key: 'investorName',           width: 25 },
       { header: 'Family head',        key: 'familyHead',             width: 25 },
       { header: 'RM name',            key: 'relationshipManager',    width: 25 },
-      { header: 'AMC name',           key: 'amcName',                width: 25 },
-      { header: 'Scheme name',        key: 'schemeName',             width: 25 },
-      { header: 'Amount',             key: 'amount',                 width: 15 },
+      { header: 'AMC name',           key: 'amcName',                width: 35 },
+      { header: 'Scheme name',        key: 'schemeName',             width: 35 },
       { header: 'Units',              key: 'transactionUnits',       width: 15 },
-      { header: 'From scheme',        key: 'fromScheme',             width: 20 },
+      { header: 'Amount',             key: 'amount',                 width: 15 },
+      { header: 'From scheme',        key: 'fromScheme',             width: 35 },
       { header: 'SM name',            key: 'serviceManager',         width: 25 },
       { header: 'Folio No.',          key: 'folioNo',                width: 20 },
       { header: 'From scheme option', key: 'fromSchemeOption',       width: 20 },

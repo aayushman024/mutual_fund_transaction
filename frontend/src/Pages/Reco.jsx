@@ -76,7 +76,8 @@ const Reco = () => {
   const [selectedApproveTrx, setSelectedApproveTrx] = useState({});
 
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(true)
-    
+  const [exportLoading, setExportLoading] = useState(false);
+  
   useEffect(() => {
     dispatch(getAllAmc())
     dispatch(getRMNames())
@@ -285,6 +286,58 @@ const Reco = () => {
   }
   // APPROVE handlers end ***
 
+  const handleExport = () => {
+  setExportLoading(true);
+
+  const qs = new URLSearchParams();
+
+  Object.entries(filters).forEach(([key, val]) => {
+    if (Array.isArray(val)) {
+      val.forEach(v => qs.append(key, v));
+    } else if (val !== '' && val != null) {
+      qs.append(key, val);
+    }
+  });
+
+  fetch(
+    `${import.meta.env.VITE_API_URL}/api/ops-dash/reconciliation/export/reco-transactions?${qs.toString()}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+    }
+  )
+    .then(async res => {
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Export failed');
+      }
+
+      const cd = res.headers.get('Content-Disposition') || '';
+      const m = cd.match(/filename="?([^"]+)"?/);
+      const filename = m?.[1] || 'reco_transactions.xlsx';
+
+      return res.blob().then(blob => ({ blob, filename }));
+    })
+    .then(({ blob, filename }) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      toast.success('Export successful!');
+    })
+    .catch(err => {
+      console.error('Export error:', err);
+      toast.error(err.message);
+    })
+    .finally(() => {
+      setExportLoading(false);
+    });
+};
+
+
   const showLoading = (
     <tr>
       <td className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
@@ -322,6 +375,8 @@ const Reco = () => {
             amcOptions={amcList}
             schemeOptions={schemesList}
             reconcileStatusOptions={reconcileStatusList}
+            handleExport={handleExport}         //  For Export button
+            exportLoading={exportLoading}       //  For Export button
           />
         </div>
       </div>
@@ -520,6 +575,8 @@ const Reco = () => {
                                         let fractionReconcileStatus = color.find(colorItem => colorItem.type === fraction.reconciliation?.reconcileStatus)
                                         let fractionValidationLength = fraction.validations?.length || 0;
                                         let fractionOpsExecDate = fractionValidationLength > 0 ? fraction.validations[fractionValidationLength - 1]?.validatedAt : null;
+                                        const fractionSipDate = fraction.transactionDate || item.sipSwpStpDate || null;
+
                                         let fractionNote = fraction.note
                                         return (
                                           <tr
@@ -573,10 +630,12 @@ const Reco = () => {
                                             <td className="text-sm">{item.paymentMode}</td>
                                             <td className="text-sm">{item.firstTransactionAmount}</td>
                                             <td className="text-sm">
-                                              {item.sipSwpStpDate
+                                              {/* {item.sipSwpStpDate
                                                 ? formatDateDDShortMonthNameYY(
                                                   item.sipSwpStpDate
-                                                )
+                                                ) */}
+                                              {fractionSipDate
+                                                ? formatDateDDShortMonthNameYY( fractionSipDate )
                                                 : "N/A"}
                                             </td>
                                             <td className="text-sm">{item.sipPauseMonths}</td>
