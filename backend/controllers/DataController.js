@@ -1,16 +1,19 @@
 
 const { default: axios } = require("axios");     
+const { getOpsSecrets } = require("../utils/opsSecrets");
 require('dotenv').config()
 
 
 const getKycStatus = async (req, res) => {
+  const { KYC_STATUS_API_URL } = getOpsSecrets();
   try {
     const { Pan, detailCheck, detailedOutput } = req.body;
     if (!Pan) {
       return res.status(400).json({ error: "PAN is required" });
     }
 
-    const response = await axios.post(process.env.KYC_STATUS_API_URL, {
+    // const response = await axios.post(process.env.KYC_STATUS_API_URL, {
+    const response = await axios.post(KYC_STATUS_API_URL, {
       Pan,
       detailCheck,
       detailedOutput

@@ -1,4 +1,5 @@
 const OpsFilter = require("../../models/OpsFilters")
+const { getOpsSecrets } = require("../../utils/opsSecrets")
 
 exports.getSavedFilters = async (req, res) => {
   const user = req.user._id
@@ -19,9 +20,12 @@ exports.getSavedFilters = async (req, res) => {
 
 // route to add saved filters 
 exports.addSavedFilters = async (req, res) => {
+  const { VITE_SAVED_FILTER_LIMIT } = getOpsSecrets();
+
   const user = req.user._id;
   const { at, reco } = req.body;
-  const maxSize = process.env.VITE_SAVED_FILTER_LIMIT || 5; //saved filters limit
+  // const maxSize = process.env.VITE_SAVED_FILTER_LIMIT || 5; //saved filters limit
+  const maxSize = VITE_SAVED_FILTER_LIMIT || 5; //saved filters limit
 
   if (!at && !reco) {
     return res.status(400).json({ error: 'Please provide a filter to save' })
@@ -134,10 +138,13 @@ exports.removeSavedFilters = async (req, res) => {
 
 // route to update active a saved filter 
 exports.updateActiveSavedFilters = async (req, res) => {
+  const { VITE_SAVED_FILTER_LIMIT } = getOpsSecrets();
+
   const user = req.user._id;
   let atIdx = req.query.atIdx;
   let recoIdx = req.query.recoIdx;
-  const maxLimit = process.env.VITE_SAVED_FILTER_LIMIT || 5
+  // const maxLimit = process.env.VITE_SAVED_FILTER_LIMIT || 5
+  const maxLimit = VITE_SAVED_FILTER_LIMIT || 5
 
   if(!atIdx && !recoIdx) {
     return res.status(400).json({ error: 'Please provide a valid index' })

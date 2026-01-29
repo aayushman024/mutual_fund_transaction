@@ -9,6 +9,7 @@ const mailConfig = {
   auth: {
     user: "emailapikey",
     pass: process.env.SMTP_PASSWORD,
+    // pass: SMTP_PASSWORD,
   },
 };
 
