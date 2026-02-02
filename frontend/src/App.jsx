@@ -13,6 +13,7 @@ import Piechart from './Pages/Piechart';
 import Protected from './components/Protected';
 import NfoTransactions from './Pages/NfoTransactions';
 import NfoSchemes from './Pages/NfoSchemes';
+import MfTransForm from './Pages/MfTransForm';
 
 function App() {
 
@@ -23,6 +24,7 @@ function App() {
           <Menu />
           <Routes>
             <Route path="/" element={<Protected><Dashboard /> </Protected>} />
+            <Route path="/mf-trans-form" element={<Protected><MfTransForm /> </Protected>} />
             <Route path="/pending-transaction/details/" element={<Protected><Details /></Protected>} />
             <Route path="/pending-transaction" element={<Protected><Pending /></Protected>} />
             <Route path="/all-transaction" element={<Protected><All /></Protected>} />

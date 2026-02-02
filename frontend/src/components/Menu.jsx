@@ -38,6 +38,13 @@ const Menu = ({ menu, func }) => {
       path: "/"
     },
     {
+      id: 9,
+      icon: <FaWpforms className='text-xl' />,
+      sname: "MF",
+      lname: "MF Transaction",
+      path: "/mf-trans-form"
+    },
+    {
       id: 3,
       icon: <MdOutlinePendingActions className=' text-xl' />,
       sname: "PT",

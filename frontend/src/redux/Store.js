@@ -8,6 +8,14 @@ import AllTransactionsSlice from "./allTransactions/AllTransactionsSlice";
 import NfoSlice from "./nfoTransaction/NfoSlice";
 import ReconciliationSlice from "./reconciliation/ReconciliationSlice";
 import SavedFiltersSlice from "./savedFilters/SavedFiltersSlice";
+import systematicDataReducer from './mfTransaction/SystematicDataSlice';
+import purchRedempDataReducer from './mfTransaction/PurchRedempDataSlice';
+import switchDataReducer from './mfTransaction/SwitchDataSlice';
+import commonDataReducer from './mfTransaction/CommonDataSlice';
+import optionListsReducer from './mfTransaction/OptionListsSlice';
+import transactionReducer from './mfTransaction/TransactionSlice';
+import toastSlice from './mfTransaction/ToastSlice';
+
 
 export const store = configureStore({
     reducer:{
@@ -19,6 +27,14 @@ export const store = configureStore({
         allTransactions: AllTransactionsSlice,
         nfoTransactions: NfoSlice,
         reconciliation: ReconciliationSlice,
-        savedFilters: SavedFiltersSlice
+        savedFilters: SavedFiltersSlice,
+        // MF Transaction reducers
+        systematicData: systematicDataReducer,
+        purchRedempData: purchRedempDataReducer,
+        switchData: switchDataReducer,
+        commonData: commonDataReducer,
+        optionLists: optionListsReducer,
+        transactions: transactionReducer,
+        toast: toastSlice,
     }
 })
