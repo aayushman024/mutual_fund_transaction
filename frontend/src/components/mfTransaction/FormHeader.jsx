@@ -95,7 +95,7 @@ function FormHeader({ onPanChange, onNameChange }) {
     <fieldset className='flex flex-wrap gap-6 gap-y-8 mt-5'>
       {/* <legend></legend> */}
 
-      <div className='grow shrink basis-full'>
+      <div className='grow shrink basis-full text-[#656565]'>
         <RadioInputWithDate
           label='Transaction Preference'
           name='transactionPreference'
@@ -107,7 +107,9 @@ function FormHeader({ onPanChange, onNameChange }) {
 
       {/* <fieldset className='flex grow shrink gap-3 mt-3'> */}
       {/* <legend className='text-gray-800 text-sm text-left'>Investor Name</legend> */}
-      <div className="w-80 grow shrink basis-72">
+      
+      {/* Investor Name */}
+      <div className="w-80 grow shrink basis-72 text-[#656565]">
         <InputListWithFilter
           showFilter={userData?.email.endsWith('@niveshonline.com')}
           filterId='searchAll'
@@ -128,8 +130,8 @@ function FormHeader({ onPanChange, onNameChange }) {
         />
       </div>
       {/* </fieldset> */}
-
-      <div className='grow shrink basis-72 w-80'>
+      {/* PAN Number */}
+      <div className='grow shrink basis-72 w-80 text-[#656565]'>
         <CustomInputList
           id='panNumber'
           label='PAN Number'
@@ -145,7 +147,9 @@ function FormHeader({ onPanChange, onNameChange }) {
           }
         />
       </div>
-      <div className='grow shrink basis-72 w-80'>
+
+      {/* Family Head */}
+      <div className='grow shrink basis-72 w-80 text-[#656565]'>
         <CustomInputList
           id='familyHead'
           label='Family Head'

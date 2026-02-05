@@ -19,12 +19,71 @@ import { updateToast } from '../redux/mfTransaction/ToastSlice';
 import UccTable from "../components/nfoComponents/UccTable";
 import KycStatusTable from '../components/nfoComponents/KycStatusTable';
 import Header from '../components/Header';
+import UccKycCard from '../components/UccKycCard';
+import UccKycGrid from '../components/UccKycGrid';
+import UccKycCards from '../components/UccKycCard';
 const backendUrl = import.meta.env.VITE_API_URL;
 
+const MOCK_UCC_LIST = [
+  {
+    UCC_Code: "UCC001",
+    Primary_Holder_Name: "Atul Bhambari",
+    Primary_Holder_PAN: "AFBPB5026P",
+    KYC_Status: "Validated",
+
+    Joint1_Name: "--",
+    Joint2_Name: "--",
+
+    Tax_Status: "IND",
+    Holding_Nature: "SI",
+
+    BSE_Status: "Active",
+
+    Default_Bank: "BANK / 7656",
+
+    Nomination_Flag: "Y",
+    Nominee_Details: "PRAGYA VERMA PRAKASH",
+
+    Primary_Holder_PAN_Aadhaar_Status: "VALID",
+
+    Bank1_Status: "VALID",
+    Bank2_Status: null,
+    Bank3_Status: null,
+    Bank4_Status: null,
+    Bank5_Status: null,
+  },
+  {
+    UCC_Code: "UCC002",
+    Primary_Holder_Name: "A R Computers",
+    Primary_Holder_PAN: "AFBPB5PROP",
+    KYC_Status: "Inactive",
+
+    Joint1_Name: "--",
+    Joint2_Name: "--",
+
+    Tax_Status: "SP",
+    Holding_Nature: "SI",
+
+    BSE_Status: "Inactive",
+
+    Default_Bank: "SOUTH / 2631",
+
+    Nomination_Flag: "N",
+    Nominee_Details: "",
+
+    Primary_Holder_PAN_Aadhaar_Status: "INVALID",
+
+    Bank1_Status: "INVALID",
+    Bank2_Status: null,
+    Bank3_Status: null,
+    Bank4_Status: null,
+    Bank5_Status: null,
+  },
+];
 
 
 // function MfTransForm() {
-function MfTransForm() {
+const MfTransForm = () => {
 
   const [hasReviewed, setHasReviewed] = useState(false);
 
@@ -416,7 +475,7 @@ function MfTransForm() {
       body: JSON.stringify({ formData: allTransactions })
     };
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/api/data`, requestOptions);
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/data`, requestOptions);
       const data = await response.json();
 
       if (!response.ok) {
@@ -453,16 +512,40 @@ function MfTransForm() {
   return (
     <div>
       <Toast />
-      
-      {/* <Header /> */}
+      <div className="first-section sticky top-0 z-30 flex justify-between items-center h-[12vh] px-2 md:px-6 border-b border-black">
+                <Header title='MF Transaction Form' />
+            </div>
 
       <form onSubmit={submitForm} className='flex flex-col gap-y-8 m-1 md:mx-8'>
         <FormHeader
           onPanChange={handlePanChange}
           onNameChange={handleNameChange}
         />
-        <fieldset className=' rounded-md p-[22px] border border-slate-200 w-full min-w-[50vw] overflow-x-auto'>
 
+        
+        <UccKycCards
+  pan={pan}
+  selectedUcc={ucc}
+  onSelect={(selectedUcc) => {
+    setUcc(selectedUcc);
+
+    const hasNominee = selectedUcc.Nomination_Flag === "Y";
+    const panValid =
+      selectedUcc.Primary_Holder_PAN_Aadhaar_Status === "VALID";
+    const bankValid = [
+      "Bank1_Status",
+      "Bank2_Status",
+      "Bank3_Status",
+      "Bank4_Status",
+      "Bank5_Status",
+    ].some((k) => selectedUcc[k] === "VALID");
+
+    setBseStatus(hasNominee && panValid && bankValid ? 1 : 0);
+  }}
+/>
+
+
+        <fieldset className=' rounded-md p-[22px] border border-slate-200 w-full min-w-[50vw] overflow-x-auto'>
           <UccTable data={uccList} selectedOption={ucc} updateSelected={(selectedUcc) => {
             setUcc(selectedUcc);
             var hasValidNominee = selectedUcc["Nomination_Flag"] === "Y";

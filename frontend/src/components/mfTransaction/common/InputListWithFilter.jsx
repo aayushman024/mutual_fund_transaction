@@ -117,6 +117,7 @@ function InputListWithFilter({
             type="checkbox" 
             name={filterId} 
             id={filterId}  
+            className="accent-blue-600 w-4 h-4 cursor-pointer"
             onChange={(e) => onChangeFilter(e.target.checked)} />
           <label htmlFor={filterId} className='text-gray-750 text-sm text-left'>{filterLabel}</label>
 
@@ -126,14 +127,20 @@ function InputListWithFilter({
 
       <div
         ref={container}
-        className={`relative mt-1 focus:outline-none focus-within:border-light-blue border-2 border-inactive-border rounded-md ${isOpen && 'border-light-blue'}`}
+        // className={`relative mt-1 focus:outline-none focus-within:border-light-blue border-2 border-inactive-border rounded-md ${isOpen && 'border-light-blue'}`}
+        className={`relative mt-1 border-2 border-[#AAAAAA] border-inactive-border rounded-full 
+  focus-within:border-light-blue ${isOpen && 'border-light-blue'}`}
         onKeyDown={handleKeyDown}
         onBlur={handleClickOutside}
         onFocus={() => toggleDropdown}
       >
 
         <input
-          className='bg-transparent text-black-900 rounded-md w-full border-inactive-border py-2 px-2 outline-none focus-within:border-none disabled:border-gray-200'
+          // className='bg-transparent text-black-900 rounded-md w-full border-inactive-border py-2 px-2 outline-none focus-within:border-none disabled:border-gray-200'
+          className="bg-transparent w-full px-4 py-2 text-black font-medium text-sm
+  outline-none rounded-full focus:border-light-blue
+  placeholder-gray-400
+  disabled:text-gray-400"
           name={id}
           id={id}
           list={listName}

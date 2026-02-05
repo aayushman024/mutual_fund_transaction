@@ -107,15 +107,21 @@ function CustomInputList({
 
       <div
         ref={container} 
-        className={`relative mt-1 focus:outline-none focus-within:border-light-blue border-2 border-inactive-border rounded-md ${isOpen && 'border-light-blue'}`} 
+        // className={`relative mt-1 focus:outline-none focus-within:border-light-blue border-2 border-[#AAAAAA] border-inactive-border rounded-md ${isOpen && 'border-light-blue'}`} 
+        className={`relative mt-1 border-2 border-[#AAAAAA] border-inactive-border rounded-full 
+  focus-within:border-light-blue ${isOpen && 'border-light-blue'}`}
         onKeyDown={handleKeyDown}
         onBlur={handleClickOutside} 
         onFocus={() => toggleDropdown}
       >
 
       <input
-        className='bg-transparent text-black-900 rounded-md w-full border-gray-300 py-2 px-2 outline-none focus-within:border-none disabled:border-gray-200'
-        name={id}
+        // className='bg-transparent text-black-900 rounded-md w-full border-gray-300 py-2 px-2 outline-none focus-within:border-none disabled:border-gray-200'
+        className="bg-transparent w-full px-4 py-2 text-black font-medium text-sm
+  outline-none rounded-full focus:border-light-blue
+  placeholder-gray-400
+  disabled:text-gray-400"
+  name={id}
         id={id}
         list={listName}
         required={required}
