@@ -43,7 +43,7 @@ function RadioInputWithDate({ label, name, onChange, selectedValue }) {
   const pillClass = (active) =>
     `shrink-0 cursor-pointer px-5 py-2 border rounded-full text-sm font-base transition
    ${active
-      ? 'bg-blue-600 text-white border-blue-700'
+      ? 'bg-[#2879F3] text-white border-blue-700'
       : 'bg-white text-blue-600 border-blue-700 hover:bg-blue-50'
     }`;
 
@@ -53,24 +53,15 @@ function RadioInputWithDate({ label, name, onChange, selectedValue }) {
     return `${date}   ${time}`;
   };
 
-
-
-
-
-
-
-
   return (
-    <div className='flex flex-col text-nowrap'>
-      <label className='text-gray-750 text-sm text-left'>{label}</label>
+    <div className='flex flex-col gap-2 text-nowrap'>
+      <label className='text-[#656565] text-sm text-left'>{label}</label>
       <div className="flex flex-nowrap gap-3 mt-3">
 
-
-        {/* <div className='relative text-left py-2 rounded-md outline outline-none focus-within:outline-blue-900'> */}
+        {/* ASAP */}
         <div className='flex items-center'>
           <label
             htmlFor='asap'
-            // className={`relative rounded-md cursor-pointer px-4 py-2 ring-inset  ${selectedOption === 'ASAP' ? 'ring-light-blue ring-2 bg-light-blue/10 text-light-blue' : 'bg-transparent ring-inactive-border ring-1'} before:rounded-md before:absolute before:-inset-0 before:bg-primary-white before:-z-10`}
             className={pillClass(selectedOption === 'ASAP')}
           >ASAP</label>
 
@@ -82,11 +73,11 @@ function RadioInputWithDate({ label, name, onChange, selectedValue }) {
             required
             value="ASAP"
             onChange={handleChange}
-            // className='absolute top-1/2 left-0 -translate-y-1/2 mx-2 -z-20 accent-light-blue'
             className="hidden"
           />
         </div>
 
+        {/* Next Working Day */}
         <div className='flex items-center'>
           <label
             htmlFor="nextWorkingDay"
@@ -108,7 +99,6 @@ function RadioInputWithDate({ label, name, onChange, selectedValue }) {
 
 
         {/* Date Option Input */}
-        {/* Date Option */}
         <div
           className="flex items-center rounded-full border border-gray-400 overflow-hidden cursor-pointer shrink-0"
           onClick={() => {
@@ -150,11 +140,7 @@ function RadioInputWithDate({ label, name, onChange, selectedValue }) {
         </div>
 
 
-
-
-
         {/* Date and Time Option Input */}
-        {/* Date & Time Option */}
         <div
           className="flex items-center rounded-full border border-gray-400 overflow-hidden cursor-pointer shrink-0"
           onClick={() => {

@@ -33,6 +33,19 @@ function SystematicForm({ index, updateCollapsed }) {
     frequencyOptions
   } = useSelector(state => state.optionLists);
 
+  const isSIP = systematicItem.systematicTraxType === 'SIP';
+  const isSTP = systematicItem.systematicTraxType === 'STP';
+  const isCapSTP = systematicItem.systematicTraxType === 'Capital Appreciation STP';
+  const isSWP = systematicItem.systematicTraxType === 'SWP';
+  const isCapSWP = systematicItem.systematicTraxType === 'Capital Appreciation SWP';
+  const showFrequency = ['SIP', 'STP', 'SWP'].includes(systematicItem.systematicTraxType) &&
+    systematicItem.systematicTraxFor === 'Registration';
+  const showFirstAmount = (isSIP && systematicItem.systematicTraxFor === 'Registration') ||
+    (['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration') ||
+    (['STP', 'Capital Appreciation STP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Cancellation');
+  const showTargetScheme = isSIP || isSTP || isCapSTP;
+  const showSourceScheme = isSTP || isCapSTP || isSWP || isCapSWP;
+
   // use useDispatch hook to use reducers 
   const dispatch = useDispatch();
 
@@ -79,17 +92,17 @@ function SystematicForm({ index, updateCollapsed }) {
   const handleAmcNameChange = (value, name, index) => {
     dispatch(handleSelect({ name, value, index })); // dispatch the change
 
-    dispatch(setAmcNameOptions([value])) 
+    dispatch(setAmcNameOptions([value]))
     dispatch(setSchemeNameOptions([]))
-    dispatch(handleSelect({name: 'systematicSourceScheme', value: '', index}))
-    dispatch(handleSelect({name: 'systematicSchemeName', value: '', index}))
-    dispatch(handleSelect({name: 'systematicFolio', value: '', index}))
+    dispatch(handleSelect({ name: 'systematicSourceScheme', value: '', index }))
+    dispatch(handleSelect({ name: 'systematicSchemeName', value: '', index }))
+    dispatch(handleSelect({ name: 'systematicFolio', value: '', index }))
   };
 
   // method to handle change in scheme name
   const handleSchemeNameChange = (value, name, index) => {
     dispatch(handleSelect({ name, value, index })); // dispatch the change
-    dispatch(setSchemeNameOptions([value])) 
+    dispatch(setSchemeNameOptions([value]))
   };
 
   // method to handle change in select menus
@@ -112,19 +125,26 @@ function SystematicForm({ index, updateCollapsed }) {
   }, [systematicItem.systematicMfAmcName, commonData.iWellCode])
 
   return (
-    <fieldset className={`px-3 py-4 flex flex-wrap -mt-4 gap-x-16 gap-y-4`}>
+    <fieldset className='flex flex-col gap-6 rounded-xl bg-[#F6F6F6] px-4 py-5'>
 
-      <div className='grow shrink basis-72'>
-        <PreFilledSelect
-          id='systematicTraxType'
-          index={index}
-          label='Transaction Type'
-          options={transactionTypeOptions}
-          selectedOption={systematicItem.systematicTraxType}
-          onSelect={handleSelectChange}
-        />
+      <div className='grid gap-6 grid-cols-3 w-full'>
+        <div className='lg:col-span-3'>
+          <RadioInput
+            index={index}
+            label='Transaction Type'
+            name={`systematicTraxType-${index}`}
+            options={transactionTypeOptions}
+            selectedOption={systematicItem.systematicTraxType}
+            onChange={(event) => {
+              const { value, dataset: { index: dataIndex } } = event.target;
+              dispatch(handleSelect({ name: 'systematicTraxType', value, index: dataIndex }));
+            }}
+            updateCollapsed={updateCollapsed}
+          />
+        </div>
       </div>
-      <div className='grow shrink basis-72'>
+
+      <div className='grid gap-6 grid-cols-3 w-full'>
         <RadioInput
           index={index}
           label='Transaction For'
@@ -138,8 +158,52 @@ function SystematicForm({ index, updateCollapsed }) {
           onChange={handleInputChange}
           updateCollapsed={updateCollapsed}
         />
+        <RadioInput
+          index={index}
+          label='Scheme Option'
+          name={`systematicSchemeOption-${index}`}
+          options={schemeOptionOptions}
+          selectedOption={systematicItem.systematicSchemeOption}
+          onChange={handleInputChange}
+          updateCollapsed={updateCollapsed}
+        />
+        {isSTP || isCapSTP ? (
+          <FolioSelectMenu
+            id='systematicFolio'
+            index={index}
+            label='Folio'
+            options={systematicItem.systematicTraxFor === 'Registration' ?
+              folioOptionsWithNew :
+              [{ folio: 'Folio Not Created' }, ...folioOptions]}
+            selectedOption={systematicItem.systematicFolio}
+            onSelect={handleSelectChange}
+          />
+        ) : (isSIP && showFirstAmount) ? (
+          <RadioInput
+            index={index}
+            label='Frequency'
+            name={`systematicFrequency-${index}`}
+            options={frequencyOptions}
+            selectedOption={systematicItem.systematicFrequency}
+            onChange={handleInputChange}
+            updateCollapsed={updateCollapsed}
+          />
+        ) : showFrequency ? (
+          <RadioInput
+            index={index}
+            label='Frequency'
+            name={`systematicFrequency-${index}`}
+            options={frequencyOptions}
+            selectedOption={systematicItem.systematicFrequency}
+            onChange={handleInputChange}
+            updateCollapsed={updateCollapsed}
+          />
+        ) : (
+          <div />
+        )}
       </div>
-      <div className='grow shrink basis-72'>
+
+      <div className='grid gap-6 grid-cols-3 w-full'>
         <CustomInputList
           id='systematicMfAmcName'
           index={index}
@@ -155,9 +219,7 @@ function SystematicForm({ index, updateCollapsed }) {
             option
           )}
         />
-      </div>
-      {systematicItem.systematicTraxType !== 'SIP' &&
-        <div className='grow shrink basis-72'>
+        {showSourceScheme && (
           <CustomInputList
             id='systematicSourceScheme'
             index={index}
@@ -175,9 +237,8 @@ function SystematicForm({ index, updateCollapsed }) {
               option
             )}
           />
-        </div>}
-      {['SIP', 'STP', 'Capital Appreciation STP'].includes(systematicItem.systematicTraxType) &&
-        <div className='grow shrink basis-72'>
+        )}
+        {showTargetScheme && (
           <CustomInputList
             id='systematicSchemeName'
             index={index}
@@ -195,32 +256,22 @@ function SystematicForm({ index, updateCollapsed }) {
               option
             )}
           />
-        </div>}
-      <div className='grow shrink basis-72'>
-        <RadioInput
-          index={index}
-          label='Scheme Option'
-          name={`systematicSchemeOption-${index}`}
-          options={schemeOptionOptions}
-          selectedOption={systematicItem.systematicSchemeOption}
-          onChange={handleInputChange}
-          updateCollapsed={updateCollapsed}
-        />
-      </div>
-      <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-        <FolioSelectMenu
-          id='systematicFolio'
-          index={index}
-          label='Folio'
-          options={systematicItem.systematicTraxFor === 'Registration' ?
-            folioOptionsWithNew :
-            [{folio: 'Folio Not Created'}, ...folioOptions]}
-          selectedOption={systematicItem.systematicFolio}
-          onSelect={handleSelectChange}
-        />
+        )}
+        {(isSIP || isSWP || isCapSWP) && (
+          <FolioSelectMenu
+            id='systematicFolio'
+            index={index}
+            label='Folio'
+            options={systematicItem.systematicTraxFor === 'Registration' ?
+              folioOptionsWithNew :
+              [{ folio: 'Folio Not Created' }, ...folioOptions]}
+            selectedOption={systematicItem.systematicFolio}
+            onSelect={handleSelectChange}
+          />
+        )}
       </div>
 
-      <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
+      <div className='grid gap-6 grid-cols-3 w-full'>
         <NumberInput
           id='sip_swp_stpAmount'
           index={index}
@@ -235,65 +286,66 @@ function SystematicForm({ index, updateCollapsed }) {
           onChange={handleInputChange}
           updateCollapsed={updateCollapsed}
         />
+
+        {(systematicItem.systematicTraxType === 'SIP' && ['Registration', 'Pause'].includes(systematicItem.systematicTraxFor)) ||
+          (['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration') ||
+          (['STP', 'Capital Appreciation STP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration')
+          ? (
+            <NumberInput
+              id='tenureOfSip_swp_stp'
+              index={index}
+              label={`Tenure of ${systematicItem.systematicTraxType === 'SIP' ?
+                'SIP' :
+                ['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) ?
+                  'SWP' : 'STP'
+                }`}
+              min={1}
+              required={true}
+              value={systematicItem.tenureOfSip_swp_stp}
+              onChange={handleInputChange}
+              updateCollapsed={updateCollapsed}
+            />
+          ) : (
+            <div />
+          )}
+
+        {(systematicItem.systematicTraxType === 'SIP' && systematicItem.systematicTraxFor === 'Registration') ||
+          (['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration') ||
+          (['STP', 'Capital Appreciation STP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration')
+          ? (
+            <DateInput
+              id='sip_stp_swpDate'
+              index={index}
+              label={`${systematicItem.systematicTraxType === 'SIP' ?
+                'SIP' :
+                ['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) ?
+                  'SWP' : 'STP'
+                } Date`}
+              minDate={getCurrentDate()}
+              value={systematicItem.sip_stp_swpDate}
+              onChange={handleInputChange}
+            />
+          ) : (
+            <div />
+          )}
       </div>
 
-      {(systematicItem.systematicTraxType === 'SIP' && ['Registration', 'Pause'].includes(systematicItem.systematicTraxFor)) ||
-        (['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration') ||
-        (['STP', 'Capital Appreciation STP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration')
-        ?<div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-        <NumberInput
-          id='tenureOfSip_swp_stp'
-          index={index}
-          label={`Tenure of ${systematicItem.systematicTraxType === 'SIP' ?
-            'SIP' :
-            ['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) ?
-              'SWP' : 'STP'
-            }`}
-          min={1}
-          required={true}
-          value={systematicItem.tenureOfSip_swp_stp}
-          onChange={handleInputChange}
-          updateCollapsed={updateCollapsed}
-        />
-      </div> : null }
-
       {systematicItem.systematicTraxFor === 'Pause' &&
-        systematicItem.systematicTraxType === 'SIP' &&
-        <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-          <PreFilledSelect
-            id='sipPauseMonths'
-            index={index}
-            label='SIP Pause Months'
-            options={sipPauseMonthsOptions}
-            selectedOption={systematicItem.sipPauseMonths}
-            onSelect={handleSelectChange}
-          />
-        </div>}
+        systematicItem.systematicTraxType === 'SIP' && (
+          <div className='grid gap-6 grid-cols-3 w-full'>
+            <PreFilledSelect
+              id='sipPauseMonths'
+              index={index}
+              label='SIP Pause Months'
+              options={sipPauseMonthsOptions}
+              selectedOption={systematicItem.sipPauseMonths}
+              onSelect={handleSelectChange}
+            />
+          </div>
+        )}
 
-      {(systematicItem.systematicTraxType === 'SIP' && systematicItem.systematicTraxFor === 'Registration') ||
-        (['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration') ||
-        (['STP', 'Capital Appreciation STP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration')
-        ? <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-        <DateInput
-          id='sip_stp_swpDate'
-          index={index}
-          label={`${systematicItem.systematicTraxType === 'SIP' ?
-            'SIP' :
-            ['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) ?
-              'SWP' : 'STP'
-            } Date`}
-          minDate={getCurrentDate()}
-          value={systematicItem.sip_stp_swpDate}
-          onChange={handleInputChange}
-        />
-      </div> 
-      : null
-      }
-
-      {(systematicItem.systematicTraxType === 'SIP' && systematicItem.systematicTraxFor === 'Registration') ||
-        (['SWP', 'Capital Appreciation SWP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Registration') ||
-        (['STP', 'Capital Appreciation STP'].includes(systematicItem.systematicTraxType) && systematicItem.systematicTraxFor === 'Cancellation')
-        ? <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
+      <div className='grid gap-6 grid-cols-3 w-full'>
+        {(showFirstAmount && isSIP) ? (
           <NumberInput
             id='firstTransactionAmount'
             index={index}
@@ -304,54 +356,66 @@ function SystematicForm({ index, updateCollapsed }) {
             onChange={handleInputChange}
             updateCollapsed={updateCollapsed}
           />
-        </div>
-        : null
-      }
-
-      {systematicItem.systematicTraxType === 'SIP' &&
-        systematicItem.systematicTraxFor === 'Registration' &&
-        <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-          <PreFilledSelect
-            id='systematicPaymentMode'
-            index={index}
-            label='First Installment Payment Mode'
-            options={sysPaymentModeOptions}
-            selectedOption={systematicItem.systematicPaymentMode}
-            onSelect={handleSelectChange}
-            updateCollapsed={updateCollapsed}
-          />
-        </div>
-      }
-
-      {/* Frequency Dropdown */}
-      {['SIP', 'STP', 'SWP'].includes(systematicItem.systematicTraxType) &&
-        systematicItem.systematicTraxFor === 'Registration' && (
-        <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-          <PreFilledSelect
-            id='systematicFrequency'
+        ) : (showFrequency && (isSTP || isCapSTP)) ? (
+          <RadioInput
             index={index}
             label='Frequency'
-            options={frequencyOptions} // Use frequency options from the store
+            name={`systematicFrequency-${index}`}
+            options={frequencyOptions}
             selectedOption={systematicItem.systematicFrequency}
-            onSelect={handleSelectChange}
+            onChange={handleInputChange}
             updateCollapsed={updateCollapsed}
+          />
+        ) : (showFirstAmount && !isSIP) ? (
+          <NumberInput
+            id='firstTransactionAmount'
+            index={index}
+            label='First Transaction Amount'
+            min={0}
+            required={true}
+            value={systematicItem.firstTransactionAmount}
+            onChange={handleInputChange}
+            updateCollapsed={updateCollapsed}
+          />
+        ) : (
+          <div />
+        )}
+
+        {isSIP && systematicItem.systematicTraxFor === 'Registration' ? (
+          <div className='col-span-2'>
+            <RadioInput
+              index={index}
+              label='First Installment Payment Mode'
+              name={`systematicPaymentMode-${index}`}
+              options={sysPaymentModeOptions}
+              selectedOption={systematicItem.systematicPaymentMode}
+              onChange={handleInputChange}
+              updateCollapsed={updateCollapsed}
+              noWrap={true}
+            />
+          </div>
+        ) : (
+          <div />
+        )}
+
+        <div />
+      </div>
+
+      {systematicItem.systematicPaymentMode === 'Cheque' && (
+        <div className='grid gap-6 grid-cols-3 w-full'>
+          <TextInput
+            id='systematicChequeNumber'
+            index={index}
+            label='Cheque Number'
+            title='6-digit cheque number'
+            value={systematicItem.systematicChequeNumber}
+            pattern={'^[0-9]*$'}
+            required={true}
+            maxLength={6}
+            onChange={handleInputChange}
           />
         </div>
       )}
-
-      {systematicItem.systematicPaymentMode === 'Cheque' && <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-        <TextInput
-          id='systematicChequeNumber'
-          index={index}
-          label='Cheque Number'
-          title='6-digit cheque number'
-          value={systematicItem.systematicChequeNumber}
-          pattern={'^[0-9]*$'}
-          required={true}
-          maxLength={6}
-          onChange={handleInputChange}
-        />
-      </div>}
       {/* <div className='shrink w-1/2'>
               <TextAreaInput
                 id='systematicRemarksByEntryPerson'

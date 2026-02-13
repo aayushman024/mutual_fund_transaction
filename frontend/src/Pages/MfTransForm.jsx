@@ -1,94 +1,37 @@
 import { useEffect, useState } from 'react'
 import PrimaryButton from '../components/mfTransaction/common/PrimaryButton';
-import Toast from '../components/Toast';
+// import Toast from '../components/Toast';
+import toast, { Toaster } from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
-import { resetSystematicData } from '../redux/mfTransaction/SystematicDataSlice';
-import { resetPurchRedempData } from '../redux/mfTransaction/PurchRedempDataSlice';
-import { resetSwitchData } from '../redux/mfTransaction/SwitchDataSlice';
+import { handleAdd as systematicAdd, resetSystematicData } from '../redux/mfTransaction/SystematicDataSlice';
+import { handleAdd as purchRedempAdd, resetPurchRedempData } from '../redux/mfTransaction/PurchRedempDataSlice';
+import { handleAdd as switchAdd, resetSwitchData } from '../redux/mfTransaction/SwitchDataSlice';
 import { resetCommonData } from '../redux/mfTransaction/CommonDataSlice';
 import { resetAllOptionLists } from '../redux/mfTransaction/OptionListsSlice';
 // import Modal from '../mfTransaction/common/Modal';
 // import { IoMdCheckmarkCircle } from 'react-icons/io';
 import TabularTransaction from '../components/mfTransaction/TabularTransaction';
 import FormHeader from '../components/mfTransaction/FormHeader';
-import { resetTransactions } from '../redux/mfTransaction/TransactionSlice';
-import { FaCheck } from "react-icons/fa";
-import { updateToast } from '../redux/mfTransaction/ToastSlice';
+import { handleAdd as transactionAdd, resetTransactions } from '../redux/mfTransaction/TransactionSlice';
+// import { updateToast } from '../redux/mfTransaction/ToastSlice';
+import Tabs from '../components/mfTransaction/common/Tabs';
+import { MdErrorOutline } from "react-icons/md";
 
 //today updates
-import UccTable from "../components/nfoComponents/UccTable";
-import KycStatusTable from '../components/nfoComponents/KycStatusTable';
 import Header from '../components/Header';
-import UccKycCard from '../components/UccKycCard';
-import UccKycGrid from '../components/UccKycGrid';
 import UccKycCards from '../components/UccKycCard';
+import { useNavigate } from 'react-router-dom';
 const backendUrl = import.meta.env.VITE_API_URL;
-
-const MOCK_UCC_LIST = [
-  {
-    UCC_Code: "UCC001",
-    Primary_Holder_Name: "Atul Bhambari",
-    Primary_Holder_PAN: "AFBPB5026P",
-    KYC_Status: "Validated",
-
-    Joint1_Name: "--",
-    Joint2_Name: "--",
-
-    Tax_Status: "IND",
-    Holding_Nature: "SI",
-
-    BSE_Status: "Active",
-
-    Default_Bank: "BANK / 7656",
-
-    Nomination_Flag: "Y",
-    Nominee_Details: "PRAGYA VERMA PRAKASH",
-
-    Primary_Holder_PAN_Aadhaar_Status: "VALID",
-
-    Bank1_Status: "VALID",
-    Bank2_Status: null,
-    Bank3_Status: null,
-    Bank4_Status: null,
-    Bank5_Status: null,
-  },
-  {
-    UCC_Code: "UCC002",
-    Primary_Holder_Name: "A R Computers",
-    Primary_Holder_PAN: "AFBPB5PROP",
-    KYC_Status: "Inactive",
-
-    Joint1_Name: "--",
-    Joint2_Name: "--",
-
-    Tax_Status: "SP",
-    Holding_Nature: "SI",
-
-    BSE_Status: "Inactive",
-
-    Default_Bank: "SOUTH / 2631",
-
-    Nomination_Flag: "N",
-    Nominee_Details: "",
-
-    Primary_Holder_PAN_Aadhaar_Status: "INVALID",
-
-    Bank1_Status: "INVALID",
-    Bank2_Status: null,
-    Bank3_Status: null,
-    Bank4_Status: null,
-    Bank5_Status: null,
-  },
-];
-
 
 // function MfTransForm() {
 const MfTransForm = () => {
 
   const [hasReviewed, setHasReviewed] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1);
 
   const [didReset, setDidReset] = useState(false);
   const [isLoadingSubmission, setIsLoadingSubmission] = useState(false);
+  const [newTransactionType, setNewTransactionType] = useState('systematic');
 
   //today updates
   const [name, setName] = useState("");
@@ -104,6 +47,7 @@ const MfTransForm = () => {
   const [pan, setPan] = useState("");
   const [amc, setAmc] = useState("");
   const [kycStatusData, setKycStatusData] = useState([]);
+  const [selectedUccId, setSelectedUccId] = useState(null);
 
   // get all data states from store 
   const transactions = useSelector(state => state.transactions);
@@ -113,10 +57,11 @@ const MfTransForm = () => {
   const switchData = useSelector(state => state.switchData.value);
 
   const dispatch = useDispatch();
-
+  const navigate = useNavigate();
   //today updates 
   const fetchKycStatus = async (pan) => {
     try {
+      console.log("Kyc-status called inside MF-Transaform")
       const response = await fetch(`${backendUrl}/api/data/kyc-status/?pan=${pan}`, {
         method: "GET",
         credentials: "include"
@@ -206,6 +151,34 @@ const MfTransForm = () => {
     setHasReviewed(value)
   }
 
+  const validateStepOne = () => {
+    let alert = {
+      type: 'error',
+      header: 'Validation Error',
+      message: ''
+    }
+
+    if (!commonData.transactionPreference) {
+      alert.message = <span>Select <span className='text-sm font-semibold'>Transaction Preference</span></span>
+      showErrorToast({ header: alert.header, message: alert.message }); return false;
+    }
+    if (!commonData.investorName) {
+      alert.message = <span>Select <span className='text-sm font-semibold'>Investor Name</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
+      return false;
+    }
+    if (!commonData.panNumber) {
+      alert.message = <span>Select <span className='text-sm font-semibold'>PAN Number</span></span>
+      showErrorToast({ header: alert.header, message: alert.message }); return false;
+    }
+    if (!ucc || !ucc._id) {
+      alert.message = <span>Select <span className='text-sm font-semibold'>UCC</span></span>
+      showErrorToast({ header: alert.header, message: alert.message }); return false;
+    }
+
+    return true;
+  }
+
   // method to validate and save systematic form data 
   const validateSystematic = (data, number) => {
     // default alert state 
@@ -215,39 +188,42 @@ const MfTransForm = () => {
       message: ''
     }
 
+
     if (!data.systematicMfAmcName) {
-      alert.message = <span>Select one of the option in <strong className='text-xs'>MF (AMC) Name</strong></span>
-      dispatch(updateToast(alert));
+      alert.message = <span>Select one of the option in <span className='text-sm font-semibold '>MF (AMC) Name</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
+
+
       return;
     }
     else if (['STP', 'Capital Appreciation STP', 'SWP', 'Capital Appreciation SWP'].includes(data.systematicTraxType) && !data.systematicSourceScheme) {
-      alert.message = <span>Select one of the option in <strong className='text-xs'>Source Scheme</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select one of the option in <span className='text-sm font-semibold'>Source Scheme</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (['SIP', 'STP', 'Capital Appreciation STP'].includes(data.systematicTraxType) && !data.systematicSchemeName) {
-      alert.message = <span>Select one of the option in <strong className='text-xs'>Scheme Name (Target Scheme)</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select one of the option in <span className='text-sm font-semibold'>Scheme Name (Target Scheme)</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.systematicFolio) {
-      alert.message = <span>Select a <strong className='text-xs'>Folio</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select a <span className='text-sm font-semibold'>Folio</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.systematicSchemeOption) {
-      alert.message = <span>Select <strong className='text-xs'>Scheme Option</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select <span className='text-sm font-semibold'>Scheme Option</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (data.systematicTraxFor === 'Pause' && !data.sipPauseMonths) {
-      alert.message = <span>Select one of the option in <strong className='text-xs'>SIP Pause Months</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select one of the option in <span className='text-sm font-semibold'>SIP Pause Months</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (data.systematicTraxType === 'SIP' && data.systematicTraxFor === 'Registration' && !data.systematicPaymentMode) {
-      alert.message = <span>Select one of the option in <strong className='text-xs'>First Installment Payment Mode</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select one of the option in <span className='text-sm font-semibold'>First Installment Payment Mode</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
 
@@ -265,33 +241,33 @@ const MfTransForm = () => {
     }
 
     if (!data.purch_RedempTraxType) {
-      alert.message = <span><strong className='text-xs'>Transaction Type</strong> is required</span>
-      dispatch(updateToast(alert))
+      alert.message = <span><span className='text-sm font-semibold'>Transaction Type</span> is required</span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.purch_redempMfAmcName) {
-      alert.message = <span><strong className='text-xs'>MF (AMC) Name</strong> is required</span>
-      dispatch(updateToast(alert))
+      alert.message = <span><span className='text-sm font-semibold'>MF (AMC) Name</span> is required</span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.purch_redempFolio) {
-      alert.message = <span>Select a <strong className='text-xs'>Folio</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select a <span className='text-sm font-semibold'>Folio</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.purch_redempSchemeName) {
-      alert.message = <span><strong className='text-xs'>Scheme Name</strong> is required</span>
-      dispatch(updateToast(alert))
+      alert.message = <span><span className='text-sm font-semibold'>Scheme Name</span> is required</span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.purch_redempSchemeOption) {
-      alert.message = <span>Select <strong className='text-xs'>Scheme Option</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select <span className='text-sm font-semibold'>Scheme Option</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (data.purch_RedempTraxType === 'Purchase' && !data.purch_redempPaymentMode) {
-      alert.message = <span>Select one of the option in <strong className='text-xs'>Payment Mode</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select one of the option in <span className='text-sm font-semibold'>Payment Mode</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
 
@@ -309,47 +285,40 @@ const MfTransForm = () => {
     }
 
     if (!data.switchMfAmcName) {
-      alert.message = <span>Select one of the option in <strong className='text-xs'>MF (AMC) Name</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select one of the option in <span className='text-sm font-semibold'>MF (AMC) Name</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.switchFolio) {
-      alert.message = <span>Select a <strong className='text-xs'>Folio</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select a <span className='text-sm font-semibold'>Folio</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.switchFromScheme) {
-      alert.message = <span><strong className='text-xs'>From Scheme</strong> is required</span>
-      dispatch(updateToast(alert))
+      alert.message = <span><span className='text-sm font-semibold'>From Scheme</span> is required</span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.switchToScheme) {
-      alert.message = <span><strong className='text-xs'>To Scheme</strong> is required</span>
-      dispatch(updateToast(alert))
+      alert.message = <span><span className='text-sm font-semibold'>To Scheme</span> is required</span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.switchFromSchemeOption) {
-      alert.message = <span>Select <strong className='text-xs'>From Scheme Option</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select <span className='text-sm font-semibold'>From Scheme Option</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
     else if (!data.switchToSchemeOption) {
-      alert.message = <span>Select <strong className='text-xs'>To Scheme Option</strong></span>
-      dispatch(updateToast(alert))
+      alert.message = <span>Select <span className='text-sm font-semibold'>To Scheme Option</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
 
     return true;
   }
 
-  // method to submit form 
-  const submitForm = async (e) => {
-    e.preventDefault();
-    setDidReset(false)
-
-    // set loading state to true 
-    setIsLoadingSubmission(true)
-
+  const collectTransactions = () => {
     let allTransactions = {
       commonData,
       systematicData: [],
@@ -358,12 +327,6 @@ const MfTransForm = () => {
     };
 
     let validationErrorOccurred = false;
-
-    let alert = {
-      type: 'error',
-      header: 'Submission Error',
-      message: ''
-    }
 
     transactions.forEach((type, index) => {
       // Skip remaining iterations if validation error occurred
@@ -454,6 +417,72 @@ const MfTransForm = () => {
       }
     });
 
+    return { allTransactions, validationErrorOccurred };
+  }
+
+  const handleProceed = () => {
+    if (currentStep === 1) {
+      if (validateStepOne()) {
+        setCurrentStep(2);
+      }
+      return;
+    }
+
+    if (currentStep === 2) {
+      let alert = {
+        type: 'error',
+        header: 'Submission Error',
+        message: ''
+      }
+
+      const { allTransactions, validationErrorOccurred } = collectTransactions();
+      if (validationErrorOccurred) return;
+
+      if (!allTransactions.purchRedempData.length && !allTransactions.systematicData.length && !allTransactions.switchData.length) {
+        alert.message = <span>Please complete any one transaction before proceeding</span>;
+        toast.error(alert.message, { duration: Infinity });
+        return;
+      }
+
+      setHasReviewed(false);
+      setCurrentStep(3);
+    }
+  }
+
+  const typeLabelMap = {
+    systematic: 'Systematic',
+    purchRedemp: 'Purchase/Redemption',
+    switch: 'Switch',
+  };
+  const handleAddTransaction = () => {
+    dispatch(transactionAdd(newTransactionType));
+    dispatch(systematicAdd());
+    dispatch(purchRedempAdd());
+    dispatch(switchAdd());
+    setHasReviewed(false);
+
+
+
+    const label = typeLabelMap[newTransactionType] || newTransactionType;
+    showSuccessToast({ message: `${label} type Transaction form added below...`, });
+  };
+
+  // method to submit form 
+  const submitForm = async (e) => {
+    e.preventDefault();
+    setDidReset(false)
+
+    // set loading state to true 
+    setIsLoadingSubmission(true)
+
+    let alert = {
+      type: 'error',
+      header: 'Submission Error',
+      message: ''
+    }
+
+    const { allTransactions, validationErrorOccurred } = collectTransactions();
+
     if (validationErrorOccurred) {
       setIsLoadingSubmission(false);
       return;
@@ -461,8 +490,8 @@ const MfTransForm = () => {
 
     // show error alert if no form data has been filled or saved 
     if (!allTransactions.purchRedempData.length && !allTransactions.systematicData.length && !allTransactions.switchData.length) {
-      alert.message = <span>Please complete any one transaction before submission</span>;
-      dispatch(updateToast(alert))
+      alert.message = <span className='text-sm font-semibold'>Please complete any one transaction before submission</span>;
+      showErrorToast({ header: alert.header, message: alert.message });
       setIsLoadingSubmission(false);
       return;
     }
@@ -479,16 +508,10 @@ const MfTransForm = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        alert.message = data?.message ? <span>{data.message}</span> : <span>Server error! Try again later</span>;
-        dispatch(updateToast(alert))
+        alert.message = data?.message ? <span className='text-sm font-semibold text-red-500'>{data.message}</span> : <span className='text-sm  text-red-500 font-semibold'>Server error! Try again later</span>;
+        showErrorToast({ header: alert.header, message: alert.message });
         return;
       }
-
-      dispatch(updateToast({
-        type: 'success',
-        header: 'Form submitted',
-        message: ''
-      }))
 
       // clear the form 
       dispatch(resetCommonData());
@@ -499,101 +522,234 @@ const MfTransForm = () => {
       dispatch(resetTransactions());
       setDidReset(true);
       setHasReviewed(false);
+      // setCurrentStep(1);
+
+      // Redirect to success page
+      navigate('/mf-trans-success', { replace: true, state: { fromSubmit: true } });
+
     } catch (error) {
       console.error(error);
-      alert.message = <span>Server error! Try again later</span>;
-      dispatch(updateToast(alert))
+      alert.message = <span className='text-sm font-semibold text-red-500'>Server error! Try again later</span>;
+      showErrorToast({ header: alert.header, message: alert.message });
     }
     finally {
       setIsLoadingSubmission(false)
     }
   }
-  
+
   return (
-    <div>
-      <Toast />
-      <div className="first-section sticky top-0 z-30 flex justify-between items-center h-[12vh] px-2 md:px-6 border-b border-black">
-                <Header title='MF Transaction Form' />
+    <div className='bg-[#F9F9F9] h-auto' >
+      <Toaster />
+      <div className="first-section sticky top-0 z-30 flex justify-between items-center h-[12vh] px-2 md:px-6 bg-white ">
+        <Header title='MF Transaction Form' />
+      </div>
+
+      <form onSubmit={submitForm} className='mx-2 flex flex-col gap-y-8 pb-6 md:mx-8 min-h-[calc(100vh-12vh)] '>
+
+        {currentStep === 1 && (
+          <div className='rounded-2xl bg-white p-6 shadow-sm flex flex-col gap-6 mt-5'>
+            <div className='flex gap-6'>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 1 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 2 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 3 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
             </div>
 
-      <form onSubmit={submitForm} className='flex flex-col gap-y-8 m-1 md:mx-8'>
-        <FormHeader
-          onPanChange={handlePanChange}
-          onNameChange={handleNameChange}
-        />
-
-        
-        <UccKycCards
-  pan={pan}
-  selectedUcc={ucc}
-  onSelect={(selectedUcc) => {
-    setUcc(selectedUcc);
-
-    const hasNominee = selectedUcc.Nomination_Flag === "Y";
-    const panValid =
-      selectedUcc.Primary_Holder_PAN_Aadhaar_Status === "VALID";
-    const bankValid = [
-      "Bank1_Status",
-      "Bank2_Status",
-      "Bank3_Status",
-      "Bank4_Status",
-      "Bank5_Status",
-    ].some((k) => selectedUcc[k] === "VALID");
-
-    setBseStatus(hasNominee && panValid && bankValid ? 1 : 0);
-  }}
-/>
-
-
-        <fieldset className=' rounded-md p-[22px] border border-slate-200 w-full min-w-[50vw] overflow-x-auto'>
-          <UccTable data={uccList} selectedOption={ucc} updateSelected={(selectedUcc) => {
-            setUcc(selectedUcc);
-            var hasValidNominee = selectedUcc["Nomination_Flag"] === "Y";
-            var isPanValid = selectedUcc["Primary_Holder_PAN_Aadhaar_Status"] === "VALID";
-            var isAadhaarValid = selectedUcc["Aadhaar_Updated"] === "Y";
-            var isBankValid = ["Bank1_Status", "Bank2_Status", "Bank3_Status", "Bank4_Status", "Bank5_Status"].some(status => selectedUcc[status] === "VALID");
-            // var isKycValid = kycStatus==="KYC Resistered";
-            setBseStatus(hasValidNominee && isPanValid && isBankValid ? 1 : 0)
-          }} />
-        </fieldset>
-        <fieldset className="flex flex-wrap gap-8 rounded-md p-6 sm:border border-indigo-200">
-          <KycStatusTable pan={pan} name={name} ucc={ucc} setOverallKycStatus={setOverallKycStatus} />
-        </fieldset>
-        <div className="flex flex-col gap-16">{
-          transactions.map((transaction, idx) => (<TabularTransaction key={idx} idx={idx} transaction={transaction} isAddVisible={transactions.length - 1 === idx} didReset={didReset} hasReviewed={hasReviewed} updateHasReviewed={updateHasReviewed} />))
-        }
-        </div>
-
-        <div className="flex items-center">
-          <label className="inline-flex relative items-center cursor-pointer space-x-2">
-            <input
-              type="checkbox"
-              checked={hasReviewed}
-              onChange={(e) => setHasReviewed(e.target.checked)}
-              className={`w-6 h-6 text-dark-blue ${hasReviewed ? 'bg-gray-100' : 'bg-gray-300'} border-gray-300 rounded focus:ring-dark-blue dark:focus:ring-dark-blue dark:ring-offset-gray-800 focus:ring-2 appearance-none`}
-              id="custom-checkbox"
+            <FormHeader
+              onPanChange={handlePanChange}
+              onNameChange={handleNameChange}
             />
-            {hasReviewed && (
-              <span className="absolute top-1/2 -left-[6px] -translate-y-1/2 text-dark-blue">
-                <FaCheck className="w-5 h-5" />
-              </span>
-            )}
-            <span className="text-gray-900">I have reviewed all the forms</span>
-          </label>
-        </div>
 
-        <div className="flex gap-4">
-          <PrimaryButton
-            // action={submitForm}
-            disable={isLoadingSubmission || !hasReviewed ? true : false}
-            text={isLoadingSubmission ? 'Submitting...' : 'Submit'}
-            width={'320px'}
-          />
 
-        </div>
+            <UccKycCards
+              pan={pan}
+              uccList={uccList}
+              selectedUccId={selectedUccId}
+              onSelect={(ucc) => {
+                setUcc(ucc);
+                setSelectedUccId(ucc._id);
+
+                const hasNominee = ucc.Nomination_Flag === "Y";
+                const panValid = ucc.Primary_Holder_PAN_Aadhaar_Status === "VALID";
+                const isAadhaarValid = ucc["Aadhaar_Updated"] === "Y";
+                const bankValid = [
+                  "Bank1_Status",
+                  "Bank2_Status",
+                  "Bank3_Status",
+                  "Bank4_Status",
+                  "Bank5_Status",
+                ].some((k) => ucc[k] === "VALID");
+
+                setBseStatus(hasNominee && panValid && bankValid ? 1 : 0);
+              }}
+            />
+
+            <div className="flex items-center justify-between">
+              <button type='button' className='text-sm text-black-900 ml-3 hover:text-gray-700 bg-gray' >
+                Cancel
+              </button>
+              <PrimaryButton
+                type='button'
+                action={handleProceed}
+                disable={isLoadingSubmission}
+                text='Proceed'
+                width={'160px'}
+                roundedFull={true}
+              />
+            </div>
+          </div>
+        )}
+
+        {currentStep === 2 && (
+          <div className='rounded-2xl border border-gray-200 bg-white p-6 shadow-sm flex flex-col gap-3 mt-5'>
+            <div className='flex gap-6'>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 1 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 2 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 3 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+            </div>
+
+            <Tabs
+              tabs={[
+                { id: 'systematic', name: 'Systematic' },
+                { id: 'purchRedemp', name: 'Purchase/Redemption' },
+                { id: 'switch', name: 'Switch' },
+              ]}
+              onTabChange={(tab) => setNewTransactionType(tab)}
+              activeTab={newTransactionType}
+              isCollapsed={false}
+              isAddVisible={true}
+              addFormInstance={handleAddTransaction}
+            />
+
+            <div className="flex flex-col gap-4">{
+              transactions.map((transaction, idx) => (
+                <TabularTransaction
+                  key={idx}
+                  idx={idx}
+                  transaction={transaction}
+                  didReset={didReset}
+                  hasReviewed={hasReviewed}
+                  updateHasReviewed={updateHasReviewed}
+                  allowCollapse={true}
+                />
+              ))
+            }
+            </div>
+
+            <div className="flex items-center justify-between">
+              <button type='button' className='text-sm text-black-900 ml-3 hover:text-gray-700'
+                onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))} >
+                Previous
+              </button>
+              <PrimaryButton
+                type='button'
+                action={handleProceed}
+                disable={isLoadingSubmission}
+                text='Proceed'
+                width={'160px'}
+                roundedFull={true}
+              />
+            </div>
+          </div>
+        )}
+
+        {currentStep === 3 && (
+          <div className='rounded-2xl border border-gray-200 bg-white p-6 shadow-sm flex flex-col gap-6 mt-5'>
+            <div className='flex gap-6'>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 1 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 2 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+              <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 3 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
+            </div>
+
+            <div className='flex items-center justify-between'>
+              <h3 className='text-xl font-semibold text-black'>Review Transactions</h3>
+            </div>
+
+            <div className="flex flex-col gap-4">{
+              transactions.map((transaction, idx) => (
+                <TabularTransaction
+                  key={idx}
+                  idx={idx}
+                  transaction={transaction}
+                  transactionType={transaction}
+                  reviewMode={true}
+                  onEdit={() => setCurrentStep(2)}
+                  didReset={didReset}
+                  hasReviewed={hasReviewed}
+                  updateHasReviewed={updateHasReviewed}
+                  allowCollapse={false}
+                />
+              ))
+            }
+            </div>
+
+            <div className="flex items-center justify-between">
+              <button type='button' className='text-sm text-black-900 ml-3 hover:text-gray-700'
+                onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))} >
+                Previous
+              </button>
+              <PrimaryButton
+                type='submit'
+                disable={isLoadingSubmission}
+                text={isLoadingSubmission ? 'Submitting...' : 'Submit'}
+                width={'160px'}
+                roundedFull={true}
+              />
+            </div>
+          </div>
+        )}
       </form>
     </div>
   )
 }
+
+const showErrorToast = ({ header, message }) => {
+  toast.custom(
+    (t) => (
+      <div className="flex items-center gap-3 px-2 py-2 rounded-full shadow-lg bg-red-50 border min-w-[320px] max-w-[800px]">
+        <div className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" className="text-white">
+            <path fill="currentColor" d="M12 2 1 21h22L12 2Zm0 6 1 7h-2l1-7Zm0 10a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z" />
+          </svg>
+        </div>
+
+        <div className="flex-1">
+          <p className="font-medium text-sm text-red-500">{header}</p>
+          {message && <p className="text-xs text-gray-600">{message}</p>}
+        </div>
+
+        <button aria-label="Close" className="w-6 h-6 flex items-center justify-center font-bold text-black pr-2"
+          onClick={() => toast.dismiss(t.id)} >
+          ✕
+        </button>
+      </div>
+    ),
+    { duration: Infinity, position: 'top-right' }
+  );
+};
+
+
+const showSuccessToast = ({ header, message }) => {
+  toast.custom(
+    (t) => (
+      <div className="flex items-center gap-3 px-3 py-2 rounded-full shadow-lg bg-green-50 border max-w-[800px]">
+        <div className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center shrink-0">
+          <svg width="36" height="36" viewBox="0 0 24 24" className="text-white">
+            <path
+              fill="currentColor"
+              d="M9.55 17.2 4.8 12.45l1.4-1.4 3.35 3.35 8.45-8.45 1.4 1.4-9.85 9.85Z"
+            />
+          </svg>
+        </div>
+
+        <div className="flex-1">
+          <p className="font-medium text-sm text-green-600">{header}</p>
+          {message && <p className="text-sm font-medium text-green-800 pr-2">{message}</p>}
+        </div>
+      </div>
+    ),
+    { duration: 2000, position: 'top-right' }
+  );
+};
+
 
 export default MfTransForm

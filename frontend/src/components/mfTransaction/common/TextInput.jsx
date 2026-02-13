@@ -5,18 +5,18 @@ function TextInput(props) {
 
   return (
     <div className='flex flex-col gap-1'>
-      <label 
+      <label
         htmlFor={`${id}-${index}`}
         className='text-gray-750 text-sm text-left'
-        >{label}
+      >{label}
       </label>
 
-      <input 
-        type="text" 
-        className='bg-transparent text-black-900 rounded-md border-2 w-full border-inactive-border py-2 px-2 outline-none focus-within:border-light-blue disabled:border-gray-200'
-        name={id} 
+      <input
+        type="text"
+        className='bg-white text-black-900 rounded-full border border-inactive-border w-full py-1.5 px-3 text-sm outline-none focus-within:border-blue-700 disabled:border-gray-200'
+        name={id}
         id={`${id}-${index}`}
-        title={title} 
+        title={title}
         data-index={index}
         required={required}
         disabled={disable}
@@ -25,7 +25,7 @@ function TextInput(props) {
         placeholder={placeHolder}
         pattern={pattern}
         value={value}
-        onChange={onChange}/>
+        onChange={onChange} />
     </div>
   )
 }

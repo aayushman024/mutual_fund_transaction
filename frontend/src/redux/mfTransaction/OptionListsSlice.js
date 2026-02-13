@@ -28,14 +28,14 @@ const initialState = {
     'SWP'
   ],
   folioOptions: [{}],
-  folioOptionsWithNew: [{}, {folio: 'Create New Folio'}],
+  folioOptionsWithNew: [{}, { folio: 'Create New Folio' }],
   purch_redempTraxTypeOptions: ['Purchase', 'Redemption'],
   purchaseTraxUnits_AmountOptions: ['Amount in next question'],
   redemptionTraxUnits_AmountOptions: ['Amount in next question', 'Long Term Units', 'Redeem All Units', 'Units in next question', 'Unlocked Units'],
   switchTraxUnits_AmountOptions: ['Amount in next question', 'Long Term Units', 'Switch All Units', 'Units in next question', 'Unlocked Units'],
   sysPaymentModeOptions: ['Netbanking', 'Mandate', 'Cheque', 'NEFT/RTGS', 'Zero Balance', 'UPI'],
   purchPaymentModeOptions: ['Netbanking', 'Mandate', 'Cheque', 'NEFT/RTGS', 'UPI'],
-  frequencyOptions: [ 'Daily', 'Weekly', 'Monthly', 'Annually' ]
+  frequencyOptions: ['Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annually']
 }
 
 const optionListsSlice = createSlice({
@@ -87,15 +87,15 @@ const optionListsSlice = createSlice({
         units: folio["UNITS"] || 'N/A',
         holding: folio["HOLDING"] || 'N/A',
         amount: folio["AUM"] || 'N/A',
-        bankDetail: folio["IFSC"]?.toString().slice(0, 4) + '  ' + folio["ACCOUNT NO"] || 'N/A', 
-      }));  
-      state.folioOptionsWithNew = [{}, {folio: 'Create New Folio'}, ...folioOptions];
+        bankDetail: folio["IFSC"]?.toString().slice(0, 4) + '  ' + folio["ACCOUNT NO"] || 'N/A',
+      }));
+      state.folioOptionsWithNew = [{}, { folio: 'Create New Folio' }, ...folioOptions];
       state.folioOptions = [{}, ...folioOptions];
     });
 
     builder.addCase(fetchSchemeNameOptions.fulfilled, (state, action) => {
       let options = action.payload.map(item => {
-        if(item['scheme_name'].endsWith('(G)')) {
+        if (item['scheme_name'].endsWith('(G)')) {
           return item['scheme_name'].replace(' (G)', '');
         }
         return item['scheme_name']
@@ -105,8 +105,8 @@ const optionListsSlice = createSlice({
   }
 })
 
-export const { 
-  resetAllOptionLists, 
+export const {
+  resetAllOptionLists,
   setInvestorNameOptions,
   setAmcNameOptions,
   setSchemeNameOptions,

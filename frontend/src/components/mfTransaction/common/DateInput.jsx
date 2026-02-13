@@ -11,7 +11,7 @@ function DateInput(props) {
 
     if (inputDate < currentDate) {
       alert("Selected date cannot be in the past!");
-      
+
       // Simulate an event object when resetting the value
       const newEvent = {
         target: {
@@ -30,17 +30,17 @@ function DateInput(props) {
 
   return (
     <div className='flex flex-col gap-1'>
-      <label 
+      <label
         htmlFor={`${id}-${index}`}
-        className='text-gray-750 text-sm text-left'
-        >{label}
+        className='text-[#656565] font-medium text-sm text-left'
+      >{label}
       </label>
 
-      <input 
-        type="date" 
-        className='bg-transparent text-black-900 rounded-md border-2 w-full border-inactive-border py-2 px-2 outline-none focus-within:border-light-blue disabled:border-gray-200'
-        name={id} 
-        id={`${id}-${index}`} 
+      <input
+        type="date"
+        className='bg-white text-black font-medium rounded-full border border-inactive-border w-full py-1.5 px-3 text-sm outline-none focus-within:border-blue-700 disabled:border-gray-200'
+        name={id}
+        id={`${id}-${index}`}
         data-index={index}
         required={required}
         disabled={disable}
@@ -49,7 +49,7 @@ function DateInput(props) {
         placeholder={placeHolder}
         pattern={pattern}
         value={value}
-        onChange={handleDateChange}/>
+        onChange={handleDateChange} />
     </div>
   )
 }

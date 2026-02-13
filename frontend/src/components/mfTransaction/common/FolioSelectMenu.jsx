@@ -59,15 +59,15 @@ const FolioSelectMenu = ({ label, id, index, selectedOption, options, onSelect }
   };
 
   return (
-    <div className='flex flex-col'>
+    <div className='flex flex-col gap-3'>
       <label
         htmlFor={id}
-        className='text-gray-750 text-sm text-left z-0'
+        className='text-[#656565] font-medium text-sm text-left z-0'
       >{label}
       </label>
       <div
         ref={container}
-        className={`relative mt-1 focus:outline-none border-inactive-border focus:border-light-blue border-2 rounded-md ${isOpen && 'border-light-blue'}`}
+        className={`relative mt-1 focus:outline-none border-inactive-border focus:border-light-blue border text-black font-medium rounded-full ${isOpen && 'border-light-blue'}`}
         tabIndex={0}
         onKeyDown={handleKeyDown}
         role="combobox"
@@ -76,7 +76,7 @@ const FolioSelectMenu = ({ label, id, index, selectedOption, options, onSelect }
         aria-labelledby={id}
       >
 
-        <div className={`flex items-center bg-transparent text-black-900 w-full border-gray-300 py-2 px-2 z-0 cursor-pointer`} onClick={toggleDropdown}>
+        <div className={`flex items-center bg-white text-black-900 w-full border-gray-300 py-1.5 px-3 text-sm z-0 cursor-pointer rounded-full`} onClick={toggleDropdown}>
           <span>{selectedOption || 'Select'}</span>
           <span className='ms-auto text-gray-600'><TbCaretUpDownFilled /></span>
 
@@ -98,10 +98,10 @@ const FolioSelectMenu = ({ label, id, index, selectedOption, options, onSelect }
                     <span className='text-xs w-20 text-dark-blue'>U : {option.units}</span>
                     <span className='text-xs text-green-600'>A : {option.amount}</span>
                   </div>
-                  <div className="flex gap-4 justify-between">
-                    <span className='text-xs w-20 '>{option.holding}</span>
-                    <span className='text-xs'>{option.bankDetail}</span>
-                  </div></>
+                    <div className="flex gap-4 justify-between">
+                      <span className='text-xs w-20 '>{option.holding}</span>
+                      <span className='text-xs'>{option.bankDetail}</span>
+                    </div></>
                 }
               </li>
             ))}

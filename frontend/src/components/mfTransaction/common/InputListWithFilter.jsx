@@ -69,7 +69,7 @@ function InputListWithFilter({
           prevIndex > 0 ? prevIndex - 1 : 0
         );
         break;
-      case 'Enter': 
+      case 'Enter':
         event.preventDefault();
         if (highlightedIndex >= 0 && highlightedIndex < listOptions.length) {
           updateSelectedOption(listOptions[highlightedIndex], id, index)
@@ -100,47 +100,38 @@ function InputListWithFilter({
   // side effect to listen filter change 
   useEffect(() => {
     fetchData(inputValue, id);
-  
-  }, [filterValue])  
-  
+
+  }, [filterValue])
+
   return (
-    <div className='flex flex-col gap-1'>
+    <div className='flex flex-col gap-3'>
       <div className="flex justify-between">
-        <label
-          htmlFor={id}
-          className='text-gray-750 text-sm text-left'
-        >{label}
+        <label className='text-[#656565] font-medium text-sm text-left'
+          htmlFor={id} >
+          {label}
         </label>
 
         {showFilter && <div className="flex gap-1 select-none cursor-pointer">
-          <input 
-            type="checkbox" 
-            name={filterId} 
-            id={filterId}  
+          <input
+            type="checkbox"
+            name={filterId}
+            id={filterId}
             className="accent-blue-600 w-4 h-4 cursor-pointer"
             onChange={(e) => onChangeFilter(e.target.checked)} />
           <label htmlFor={filterId} className='text-gray-750 text-sm text-left'>{filterLabel}</label>
-
         </div>}
-
       </div>
 
       <div
         ref={container}
-        // className={`relative mt-1 focus:outline-none focus-within:border-light-blue border-2 border-inactive-border rounded-md ${isOpen && 'border-light-blue'}`}
-        className={`relative mt-1 border-2 border-[#AAAAAA] border-inactive-border rounded-full 
-  focus-within:border-light-blue ${isOpen && 'border-light-blue'}`}
+        className={`relative mt-1 border border-[#AAAAAA] rounded-full focus-within:border-blue-700 ${isOpen && 'border-light-blue'}`}
         onKeyDown={handleKeyDown}
         onBlur={handleClickOutside}
         onFocus={() => toggleDropdown}
       >
 
         <input
-          // className='bg-transparent text-black-900 rounded-md w-full border-inactive-border py-2 px-2 outline-none focus-within:border-none disabled:border-gray-200'
-          className="bg-transparent w-full px-4 py-2 text-black font-medium text-sm
-  outline-none rounded-full focus:border-light-blue
-  placeholder-gray-400
-  disabled:text-gray-400"
+          className='bg-transparent text-black font-medium text-sm rounded-md w-full border-inactive-border py-1.5 px-4 outline-none focus-within:border-none disabled:border-gray-200'
           name={id}
           id={id}
           list={listName}
@@ -157,7 +148,7 @@ function InputListWithFilter({
           {listOptions.map((option, idx) => (
             <li
               key={idx}
-              className={`py-2 px-2 cursor-pointer snap-start text-left hover:bg-gray-200 focus:bg-gray-200 ${idx === highlightedIndex ? 'bg-gray-200' : ''}`}
+              className={`py-2 px-2 font-medium cursor-pointer snap-start  text-gray-800 text-left hover:bg-gray-200 focus:bg-gray-200 ${idx === highlightedIndex ? 'bg-gray-200' : ''}`}
               onClick={() => {
                 updateSelectedOption(option, id, index);
                 setIsOpen(false);

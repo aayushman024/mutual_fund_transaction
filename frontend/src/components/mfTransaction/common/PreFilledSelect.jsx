@@ -21,7 +21,7 @@ const PreFilledSelect = ({ label, id, index, selectedOption, options, onSelect, 
   };
 
   const handleInvalidSelect = (e) => {
-    if(updateCollapsed)
+    if (updateCollapsed)
       updateCollapsed(false);
   }
 
@@ -61,19 +61,19 @@ const PreFilledSelect = ({ label, id, index, selectedOption, options, onSelect, 
 
   return (
     <div className='flex flex-col'>
-      <label htmlFor={id} className='text-gray-750 text-sm text-left z-0'>{label}</label>
-      <div 
-        ref={container} 
-        className={`relative mt-1 focus:outline-none border-2 border-inactive-border focus:border-light-blue rounded-md ${isOpen && 'border-light-blue'}`} 
-        tabIndex={0} 
+      <label htmlFor={id} className='text-[#656565] font-medium text-sm text-left z-0'>{label}</label>
+      <div
+        ref={container}
+        className={`relative mt-1 focus:outline-none border border-inactive-border focus:border-light-blue rounded-full ${isOpen && 'border-light-blue'}`}
+        tabIndex={0}
         onKeyDown={handleKeyDown}
-        role="combobox" 
-        aria-haspopup="listbox" 
-        aria-expanded={isOpen} 
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
         aria-labelledby={id}
         onInvalid={handleInvalidSelect}
       >
-        <div className={`flex items-center bg-transparent text-black-900 w-full border-gray-300 py-2 px-2 z-0 cursor-pointer`} onClick={toggleDropdown}>
+        <div className={`flex items-center bg-white text-black font-medium w-full border-gray-300 py-1.5 px-3 text-sm z-0 cursor-pointer rounded-full`} onClick={toggleDropdown}>
           <span>{selectedOption || 'Select'}</span>
           <span className='ms-auto text-gray-600'><TbCaretUpDownFilled /></span>
         </div>
@@ -84,8 +84,8 @@ const PreFilledSelect = ({ label, id, index, selectedOption, options, onSelect, 
                 key={index}
                 className={`py-1 px-2 cursor-pointer select-none hover:bg-light-blue ${(option === selectedOption) ? 'bg-light-blue text-primary-white' : 'bg-transparent hover:bg-light-gray'}`}
                 onClick={(e) => handleOptionClick(option)}
-                role="option" 
-                aria-selected={option === selectedOption} 
+                role="option"
+                aria-selected={option === selectedOption}
               >
                 {option || 'Select'}
               </li>

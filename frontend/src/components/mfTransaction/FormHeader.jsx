@@ -30,10 +30,10 @@ function FormHeader({ onPanChange, onNameChange }) {
     dispatch(resetPurchRedempData());
     dispatch(resetSwitchData());
   }
-  
+
   // get common data state from store
   const commonData = useSelector(state => state.commonData.value);
-  const {userData} = useSelector(state => state.user);
+  const { userData } = useSelector(state => state.user);
 
   // state to store filter value of search investors from all RMs 
   const [searchAllInvestor, setSearchAllInvestor] = useState(false)
@@ -66,24 +66,6 @@ function FormHeader({ onPanChange, onNameChange }) {
     [dispatch, searchAllInvestor]
   );
 
-  // const handleNameChange = (option) => {
-  //   dispatch(handleChange({ name: 'investorName', value: option.name }))
-  //   dispatch(handleChange({ name: 'panNumber', value: option.pan || '' }))
-  //   dispatch(handleChange({ name: 'familyHead', value: option.familyHead || '' }))
-  //   dispatch(handleChange({ name: 'iWellCode', value: option.iWellCode || '' }))
-  //   dispatch(handleChange({ name: 'relationshipManager', value: option.relationshipManager || '' }))
-
-  //   // reset other option lists 
-  //   dispatch(resetAllOptionLists())
-
-  //   // add selected option to investor list 
-  //   dispatch(setInvestorNameOptions([option]))
-
-  //   // reset all filled data
-  //   dispatch(resetSystematicData())
-  //   dispatch(resetPurchRedempData())
-  //   dispatch(resetSwitchData())
-  // }
 
   // method to handle change in inputs 
   const handleInputChange = (event) => {
@@ -92,10 +74,10 @@ function FormHeader({ onPanChange, onNameChange }) {
   }
 
   return (
-    <fieldset className='flex flex-wrap gap-6 gap-y-8 mt-5'>
+    <fieldset className='flex flex-wrap gap-6 gap-y-8'>
       {/* <legend></legend> */}
 
-      <div className='grow shrink basis-full text-[#656565]'>
+      <div className='grow shrink basis-full text-[#656565] py-4 '>
         <RadioInputWithDate
           label='Transaction Preference'
           name='transactionPreference'
@@ -105,65 +87,62 @@ function FormHeader({ onPanChange, onNameChange }) {
         />
       </div>
 
-      {/* <fieldset className='flex grow shrink gap-3 mt-3'> */}
-      {/* <legend className='text-gray-800 text-sm text-left'>Investor Name</legend> */}
-      
-      {/* Investor Name */}
-      <div className="w-80 grow shrink basis-72 text-[#656565]">
-        <InputListWithFilter
-          showFilter={userData?.email.endsWith('@niveshonline.com')}
-          filterId='searchAll'
-          filterLabel='Search All'
-          filterValue={searchAllInvestor}
-          onChangeFilter={updateSearchAll}
-          id='investorName'
-          label='Investor name'
-          listName='investor-names'
-          required={true}
-          value={commonData.investorName}
-          fetchData={debouncedFetchInvestorData}
-          updateSelectedOption={handleNameChange}
-          listOptions={investorNameOptions}
-          renderOption={(option) =>
-            (<><span className='font-medium'>{option.name}</span> / <span className='text-gray-900'>{option.pan}</span> / <span>{option.familyHead}</span> / <span>{option.email}</span></>)
-          }
-        />
-      </div>
-      {/* </fieldset> */}
-      {/* PAN Number */}
-      <div className='grow shrink basis-72 w-80 text-[#656565]'>
-        <CustomInputList
-          id='panNumber'
-          label='PAN Number'
-          listName='pan-numbers'
-          placeHolder='XXXXXXXXXX'
-          required={false}
-          value={commonData.panNumber}
-          fetchData={debouncedFetchInvestorData}
-          updateSelectedOption={handleNameChange}
-          listOptions={investorNameOptions}
-          renderOption={(option) =>
-            (<><span className=''>{option.name}</span> / <span className='font-medium'>{option.pan}</span> / <span>{option.familyHead}</span> / <span>{option.email}</span></>)
-          }
-        />
-      </div>
+      <fieldset className='flex grow shrink gap-6  mb-4'>
+        {/* Investor Name */}
+        <div className="w-80 grow shrink basis-72 ">
+          <InputListWithFilter
+            showFilter={userData?.email.endsWith('@niveshonline.com')}
+            filterId='searchAll'
+            filterLabel='Search All'
+            filterValue={searchAllInvestor}
+            onChangeFilter={updateSearchAll}
+            id='investorName'
+            label='Investor name'
+            listName='investor-names'
+            required={true}
+            value={commonData.investorName}
+            fetchData={debouncedFetchInvestorData}
+            updateSelectedOption={handleNameChange}
+            listOptions={investorNameOptions}
+            renderOption={(option) =>
+              (<><span className='font-medium'>{option.name}</span> / <span className='text-gray-800'>{option.pan}</span> / <span>{option.familyHead}</span> / <span>{option.email}</span></>)
+            }
+          />
+        </div>
+        {/* PAN Number */}
+        <div className='grow shrink basis-72 w-80 text-[#656565]'>
+          <CustomInputList
+            id='panNumber'
+            label='PAN Number'
+            listName='pan-numbers'
+            placeHolder='XXXXXXXXXX'
+            required={false}
+            value={commonData.panNumber}
+            fetchData={debouncedFetchInvestorData}
+            updateSelectedOption={handleNameChange}
+            listOptions={investorNameOptions}
+            renderOption={(option) =>
+              (<><span className=''>{option.name}</span> / <span className='font-medium'>{option.pan}</span> / <span>{option.familyHead}</span> / <span>{option.email}</span></>)
+            }
+          />
+        </div>
 
-      {/* Family Head */}
-      <div className='grow shrink basis-72 w-80 text-[#656565]'>
-        <CustomInputList
-          id='familyHead'
-          label='Family Head'
-          listName='pan-numbers'
-          required={true}
-          value={commonData.familyHead}
-          fetchData={debouncedFetchInvestorData}
-          updateSelectedOption={handleNameChange}
-          listOptions={investorNameOptions}
-          renderOption={(option) =>
-            (<><span>{option.name}</span> / <span>{option.pan}</span> / <span className='font-medium'>{option.familyHead}</span> / <span>{option.email}</span></>)
-          }
-        />
-        {/* <TextInput
+        {/* Family Head */}
+        <div className='grow shrink basis-72 w-80 text-[#656565]'>
+          <CustomInputList
+            id='familyHead'
+            label='Family Head'
+            listName='pan-numbers'
+            required={true}
+            value={commonData.familyHead}
+            fetchData={debouncedFetchInvestorData}
+            updateSelectedOption={handleNameChange}
+            listOptions={investorNameOptions}
+            renderOption={(option) =>
+              (<><span>{option.name}</span> / <span>{option.pan}</span> / <span className='font-medium'>{option.familyHead}</span> / <span>{option.email}</span></>)
+            }
+          />
+          {/* <TextInput
             id='familyHead'
             label='Family Head'
             required={true}
@@ -171,7 +150,8 @@ function FormHeader({ onPanChange, onNameChange }) {
             value={commonData.familyHead}
             onChange={handleInputChange}
           /> */}
-      </div>
+        </div>
+      </fieldset>
 
     </fieldset>
   )

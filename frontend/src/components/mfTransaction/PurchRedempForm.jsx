@@ -64,16 +64,16 @@ function PurchRedempForm({ index, updateCollapsed }) {
   const handleAmcNameChange = (value, name, index) => {
     dispatch(handleSelect({ name, value, index })); // dispatch the change
 
-    dispatch(setAmcNameOptions([value])) 
+    dispatch(setAmcNameOptions([value]))
     dispatch(setSchemeNameOptions([]))
-    dispatch(handleSelect({name: 'purch_redempSchemeName', value: '', index}))
-    dispatch(handleSelect({name: 'purch_redempFolio', value: '', index}))
+    dispatch(handleSelect({ name: 'purch_redempSchemeName', value: '', index }))
+    dispatch(handleSelect({ name: 'purch_redempFolio', value: '', index }))
   };
 
   // method to handle change in scheme name
   const handleSchemeNameChange = (value, name, index) => {
     dispatch(handleSelect({ name, value, index })); // dispatch the change
-    dispatch(setSchemeNameOptions([value])) 
+    dispatch(setSchemeNameOptions([value]))
   };
 
   // method to handle change in inputs 
@@ -146,20 +146,62 @@ function PurchRedempForm({ index, updateCollapsed }) {
   }, [purchRedempItem.purch_redempMfAmcName, commonData.iWellCode])
 
   return (
-    <fieldset className='px-3 py-4 flex flex-wrap -mt-4 gap-x-16 gap-y-4'>
+    <fieldset className='flex flex-col gap-6 rounded-xl bg-[#F6F6F6] px-4 py-5 w-full'>
 
-      <div className='grow shrink basis-72'>
+      <div className='grid gap-6 grid-cols-3 w-full'>
+        <div className='col-span-3'>
+          <RadioInput
+            index={index}
+            label='Transaction Type'
+            name={`purch_RedempTraxType-${index}`}
+            options={purch_redempTraxTypeOptions}
+            selectedOption={purchRedempItem.purch_RedempTraxType}
+            onChange={handleInputChange}
+            updateCollapsed={updateCollapsed}
+          />
+        </div>
+      </div>
+
+      <div className='grid gap-6 grid-cols-3 w-full'>
         <RadioInput
           index={index}
-          label='Transaction Type'
-          name={`purch_RedempTraxType-${index}`}
-          options={purch_redempTraxTypeOptions}
-          selectedOption={purchRedempItem.purch_RedempTraxType}
+          label='Scheme Option'
+          name={`purch_redempSchemeOption-${index}`}
+          options={schemeOptionOptions}
+          selectedOption={purchRedempItem.purch_redempSchemeOption}
           onChange={handleInputChange}
           updateCollapsed={updateCollapsed}
         />
+        <PreFilledSelect
+          id='purch_redempTransactionUnits_Amount'
+          index={index}
+          label='Transaction Units / Amount'
+          options={purchRedempItem.purch_RedempTraxType === 'Purchase' ? purchaseTraxUnits_AmountOptions : redemptionTraxUnits_AmountOptions}
+          selectedOption={purchRedempItem.purch_redempTransactionUnits_Amount}
+          onSelect={handleSelectChange}
+        />
+        {(isAmount || isUnitInput) ? (
+          <NumberInput
+            id={isAmount ? 'purch_redempTransactionAmount' : 'purch_redempTransactionUnits'}
+            index={index}
+            label={isAmount ? 'Amount' : 'Number of Units'}
+            min={isAmount ? 0 : 1}
+            step={isAmount ? 1 : 0.001}
+            required={true}
+            value={
+              isAmount
+                ? purchRedempItem.purch_redempTransactionAmount
+                : purchRedempItem.purch_redempTransactionUnits
+            }
+            onChange={handleInputChange}
+            updateCollapsed={updateCollapsed}
+          />
+        ) : (
+          <div />
+        )}
       </div>
-      <div className='grow shrink basis-72'>
+
+      <div className='grid gap-6 grid-cols-3 w-full'>
         <CustomInputList
           id='purch_redempMfAmcName'
           index={index}
@@ -175,8 +217,6 @@ function PurchRedempForm({ index, updateCollapsed }) {
             option
           )}
         />
-      </div>
-      <div className='grow shrink basis-72'>
         <CustomInputList
           id='purch_redempSchemeName'
           index={index}
@@ -194,19 +234,6 @@ function PurchRedempForm({ index, updateCollapsed }) {
             option
           )}
         />
-      </div>
-      <div className='grow shrink basis-72'>
-        <RadioInput
-          index={index}
-          label='Scheme Option'
-          name={`purch_redempSchemeOption-${index}`}
-          options={schemeOptionOptions}
-          selectedOption={purchRedempItem.purch_redempSchemeOption}
-          onChange={handleInputChange}
-          updateCollapsed={updateCollapsed}
-        />
-      </div>
-      <div className='grow shrink basis-72'>
         <FolioSelectMenu
           id='purch_redempFolio'
           index={index}
@@ -220,60 +247,40 @@ function PurchRedempForm({ index, updateCollapsed }) {
           onSelect={handleSelectChange}
         />
       </div>
-      <div className='grow shrink basis-72'>
-        <PreFilledSelect
-          id='purch_redempTransactionUnits_Amount'
-          index={index}
-          label='Transaction Units / Amount'
-          options={purchRedempItem.purch_RedempTraxType === 'Purchase' ? purchaseTraxUnits_AmountOptions : redemptionTraxUnits_AmountOptions}
-          selectedOption={purchRedempItem.purch_redempTransactionUnits_Amount}
-          onSelect={handleSelectChange}
-        />
-      </div>
-      <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-        {(isAmount || isUnitInput) && (
-          <NumberInput
-            id={isAmount ? 'purch_redempTransactionAmount' : 'purch_redempTransactionUnits'}
-            index={index}
-            label={isAmount ? 'Amount' : 'Number of Units'}
-            min={isAmount ? 0 : 1}
-            step={isAmount ? 1 : 0.001}
-            required={true}
-            value={
-              isAmount
-                ? purchRedempItem.purch_redempTransactionAmount
-                : purchRedempItem.purch_redempTransactionUnits
-            }
-            onChange={handleInputChange}
-            updateCollapsed={updateCollapsed}
-          />
-        )}
-      </div>
-      {purchRedempItem.purch_RedempTraxType === 'Purchase' &&
-        <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-          <PreFilledSelect
-            id='purch_redempPaymentMode'
+      <div className='grid gap-6 grid-cols-3 w-full'>
+        {purchRedempItem.purch_RedempTraxType === 'Purchase' ? (
+          <RadioInput
             index={index}
             label='Payment Mode'
+            name={`purch_redempPaymentMode-${index}`}
             options={purchPaymentModeOptions}
             selectedOption={purchRedempItem.purch_redempPaymentMode}
-            onSelect={handleSelectChange}
+            onChange={handleInputChange}
+            updateCollapsed={updateCollapsed}
+            noWrap={true}
           />
-        </div>}
+        ) : (
+          <div />
+        )}
+        <div />
+        <div />
+      </div>
 
-      {purchRedempItem.purch_redempPaymentMode === 'Cheque' && <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-        <TextInput
-          id='purchaseChequeNumber'
-          index={index}
-          label='Cheque Number'
-          title='6-digit cheque number'
-          value={purchRedempItem.purchaseChequeNumber}
-          pattern={'^[0-9]*$'}
-          required={true}
-          maxLength={6}
-          onChange={handleInputChange}
-        />
-      </div>}
+      {purchRedempItem.purch_redempPaymentMode === 'Cheque' && (
+        <div className='grid gap-6 grid-cols-3 w-full'>
+          <TextInput
+            id='purchaseChequeNumber'
+            index={index}
+            label='Cheque Number'
+            title='6-digit cheque number'
+            value={purchRedempItem.purchaseChequeNumber}
+            pattern={'^[0-9]*$'}
+            required={true}
+            maxLength={6}
+            onChange={handleInputChange}
+          />
+        </div>
+      )}
       {/* <div className="w-full">
             <div className='w-1/2'>
               <TextAreaInput

@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { MdOutlineDashboard, MdOutlineDataThresholding } from "react-icons/md";
 import { MdOutlinePendingActions } from "react-icons/md";
 import { CiBank } from "react-icons/ci";
 import { GoHistory, GoHome } from "react-icons/go";
-import { IoExitOutline } from "react-icons/io5";
-import { IoPersonCircleSharp } from "react-icons/io5";
 import { FaListCheck, FaWpforms } from "react-icons/fa6";
 import { IoCloseSharp } from "react-icons/io5";
 import { motion, AnimatePresence } from 'framer-motion'
@@ -12,7 +10,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { checkeduserloggedin, logout } from '../redux/auth/action';
 import { FaPowerOff } from "react-icons/fa6";
-import Nestedtable from './Nestedtable';
 import { setLoggedIn } from '../redux/auth/userSlice';
 
 const Menu = ({ menu, func }) => {
@@ -41,7 +38,7 @@ const Menu = ({ menu, func }) => {
       id: 9,
       icon: <FaWpforms className='text-xl' />,
       sname: "MF",
-      lname: "MF Transaction",
+      lname: "MF Transaction Form",
       path: "/mf-trans-form"
     },
     {
@@ -119,35 +116,35 @@ const Menu = ({ menu, func }) => {
                 key={tab.id}
                 className='w-full'
                 to={tab.path}
-                ><motion.li
-                  style={'/' + location.pathname.split('/')[1].split('?')[0] === tab.path.split('?')[0] ? { backgroundColor: "#6AA0F3" } : {}}
-                  key={index}
-                  onMouseOver={() => setId(tab.id)}
-                  onMouseOut={() => setId(null)}
-                  className=' hover:bg-[#6AA0F3] cursor-pointer relative  text-[#F1F6FF] font-medium rounded py-2 px-3 w-full flex flex-col items-center gap-1'
-                  >{tab.icon}{tab.sname}
-                    <AnimatePresence>
-                      {id === tab.id && <motion.div
-                        animate={{
-                          opacity: 1,
-                          scale: 1
-                        }}
-                        initial={{
-                          opacity: 0,
-                          scale: 0
-                        }}
-                        exit={{
-                          opacity: 0,
-                          scale: 0
-                        }}
-                        transition={{
-                          duration: 0.8,
-                          type: "spring"
-                        }}
-                        className="slide absolute left-[70px] top-3 py-2 px-3 text-sm bg-[#6AA0F3] text-[#F1F6FF] rounded">
-                        {tab.lname}
-                      </motion.div>}
-                    </AnimatePresence>
+              ><motion.li
+                style={'/' + location.pathname.split('/')[1].split('?')[0] === tab.path.split('?')[0] ? { backgroundColor: "#6AA0F3" } : {}}
+                key={index}
+                onMouseOver={() => setId(tab.id)}
+                onMouseOut={() => setId(null)}
+                className=' hover:bg-[#6AA0F3] cursor-pointer relative  text-[#F1F6FF] font-medium rounded py-2 px-3 w-full flex flex-col items-center gap-1'
+              >{tab.icon}{tab.sname}
+                  <AnimatePresence>
+                    {id === tab.id && <motion.div
+                      animate={{
+                        opacity: 1,
+                        scale: 1
+                      }}
+                      initial={{
+                        opacity: 0,
+                        scale: 0
+                      }}
+                      exit={{
+                        opacity: 0,
+                        scale: 0
+                      }}
+                      transition={{
+                        duration: 0.8,
+                        type: "spring"
+                      }}
+                      className="slide absolute left-[70px] top-3 py-2 px-3 text-sm bg-[#6AA0F3] text-[#F1F6FF] rounded">
+                      {tab.lname}
+                    </motion.div>}
+                  </AnimatePresence>
                 </motion.li>
               </Link>)
           }

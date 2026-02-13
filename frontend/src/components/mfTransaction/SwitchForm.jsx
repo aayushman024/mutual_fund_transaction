@@ -7,7 +7,6 @@ import { handleChange, handleSelect } from '../../redux/mfTransaction/SwitchData
 import CustomInputList from './common/CustomInputList';
 import { fetchAmcNameOptions, fetchFolioOptions, fetchSchemeNameOptions } from '../../Actions/OptionListsAction';
 import debounce from '../../utils/debounce';
-import TextInput from './common/TextInput';
 import FolioSelectMenu from './common/FolioSelectMenu';
 import { setAmcNameOptions, setSchemeNameOptions } from '../../redux/mfTransaction/OptionListsSlice';
 
@@ -60,17 +59,17 @@ function SwitchForm({ index, updateCollapsed }) {
   const handleAmcNameChange = (value, name, index) => {
     dispatch(handleSelect({ name, value, index })); // dispatch the change
 
-    dispatch(setAmcNameOptions([value])) 
+    dispatch(setAmcNameOptions([value]))
     dispatch(setSchemeNameOptions([]))
-    dispatch(handleSelect({name: 'switchFromScheme', value: '', index}))
-    dispatch(handleSelect({name: 'switchToScheme', value: '', index}))
-    dispatch(handleSelect({name: 'switchFolio', value: '', index}))
+    dispatch(handleSelect({ name: 'switchFromScheme', value: '', index }))
+    dispatch(handleSelect({ name: 'switchToScheme', value: '', index }))
+    dispatch(handleSelect({ name: 'switchFolio', value: '', index }))
   };
 
   // method to handle change in scheme name
   const handleSchemeNameChange = (value, name, index) => {
     dispatch(handleSelect({ name, value, index })); // dispatch the change
-    dispatch(setSchemeNameOptions([value])) 
+    dispatch(setSchemeNameOptions([value]))
   };
 
   // method to handle change in inputs 
@@ -127,9 +126,38 @@ function SwitchForm({ index, updateCollapsed }) {
   }, [switchItem.switchMfAmcName, commonData.iWellCode])
 
   return (
-    <fieldset className='px-3 py-4 flex flex-wrap -mt-4 gap-x-16 gap-y-4'>
+    <fieldset className='flex flex-col gap-6 rounded-xl bg-[#F6F6F6] px-4 py-5 w-full'>
 
-      <div className='grow shrink basis-72'>
+      <div className='grid gap-6 grid-cols-3 w-full'>
+        <RadioInput
+          index={index}
+          label='From Scheme Option'
+          name={`switchFromSchemeOption-${index}`}
+          options={schemeOptionOptions}
+          selectedOption={switchItem.switchFromSchemeOption}
+          onChange={handleInputChange}
+          updateCollapsed={updateCollapsed}
+        />
+        <RadioInput
+          index={index}
+          label='To Scheme Option'
+          name={`switchToSchemeOption-${index}`}
+          options={schemeOptionOptions}
+          selectedOption={switchItem.switchToSchemeOption}
+          onChange={handleInputChange}
+          updateCollapsed={updateCollapsed}
+        />
+        <PreFilledSelect
+          id='switchTransactionUnits_Amount'
+          index={index}
+          label='Transaction Units / Amount'
+          options={switchTraxUnits_AmountOptions}
+          selectedOption={switchItem.switchTransactionUnits_Amount}
+          onSelect={handleSelectChange}
+        />
+      </div>
+
+      <div className='grid gap-6 grid-cols-3 w-full'>
         <CustomInputList
           id='switchMfAmcName'
           index={index}
@@ -145,8 +173,6 @@ function SwitchForm({ index, updateCollapsed }) {
             option
           )}
         />
-      </div>
-      <div className='grow shrink basis-72'>
         <CustomInputList
           id='switchFromScheme'
           index={index}
@@ -164,19 +190,6 @@ function SwitchForm({ index, updateCollapsed }) {
             option
           )}
         />
-      </div>
-      <div className='grow shrink basis-72'>
-        <RadioInput
-          index={index}
-          label='From Scheme Option'
-          name={`switchFromSchemeOption-${index}`}
-          options={schemeOptionOptions}
-          selectedOption={switchItem.switchFromSchemeOption}
-          onChange={handleInputChange}
-          updateCollapsed={updateCollapsed}
-        />
-      </div>
-      <div className='grow shrink basis-72'>
         <CustomInputList
           id='switchToScheme'
           index={index}
@@ -195,18 +208,7 @@ function SwitchForm({ index, updateCollapsed }) {
           )}
         />
       </div>
-      <div className='grow shrink basis-72'>
-        <RadioInput
-          index={index}
-          label='To Scheme Option'
-          name={`switchToSchemeOption-${index}`}
-          options={schemeOptionOptions}
-          selectedOption={switchItem.switchToSchemeOption}
-          onChange={handleInputChange}
-          updateCollapsed={updateCollapsed}
-        />
-      </div>
-      <div className='grow shrink basis-72'>
+      <div className='grid gap-6 grid-cols-3 w-full'>
         <FolioSelectMenu
           id='switchFolio'
           index={index}
@@ -215,18 +217,6 @@ function SwitchForm({ index, updateCollapsed }) {
           selectedOption={switchItem.switchFolio}
           onSelect={handleSelectChange}
         />
-      </div>
-      <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
-        <PreFilledSelect
-          id='switchTransactionUnits_Amount'
-          index={index}
-          label='Transaction Units / Amount'
-          options={switchTraxUnits_AmountOptions}
-          selectedOption={switchItem.switchTransactionUnits_Amount}
-          onSelect={handleSelectChange}
-        />
-      </div>
-      <div className='grow shrink basis-72 max-w-full md:max-w-[calc(50%-32px)] lg:max-w-[calc(33%-39.6px)]'>
         {(isAmount || isUnitInput) && (
           <NumberInput
             id='switchTransactionAmount'
@@ -240,6 +230,7 @@ function SwitchForm({ index, updateCollapsed }) {
             updateCollapsed={updateCollapsed}
           />
         )}
+        <div />
       </div>
       {/* <div className="w-full">
             <div className='w-1/2'>

@@ -1,36 +1,36 @@
 import React from 'react'
-import { IoIosArrowUp } from 'react-icons/io'
 import AddButton from './AddButton'
 
-function Tabs({ tabs, onTabChange, activeTab, isCollapsed, toggleCollapsed, isAddVisible, addFormInstance }) {
+function Tabs({ tabs, onTabChange, activeTab, isCollapsed, isAddVisible, addFormInstance }) {
 
   return (
-    <nav className='flex'>
-      <ul className="flex">{
-        tabs.map((tab) => (
-          <li className="text-sm md:text-base py-1" key={tab.id}>
-            <button 
-        type='button' 
-        disabled={isCollapsed} 
-        onClick={() => onTabChange(tab.id)} 
-        className={`relative px-1 md:px-3 py-1 border rounded-lg z-[3] transition-all duration-300 ease-in-out
-          ${activeTab === tab.id ? 'border-slate-300 bg-slate-200 text-gray-800 animate-tabChange' : 'border-transparent text-gray-400'}`}
-        >
-        {tab.name}
-      </button>
-          </li>
+    <div className='flex flex-wrap items-center gap-4 border-b border-gray-200 mt-4 py-4'>
+      <div className='flex flex-col gap-2'>
+        <p className='text-sm text-gray-700'>What do you want to do ?</p>
+        <div className='flex flex-wrap gap-2'>
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type='button'
+              disabled={isCollapsed}
+              onClick={() => onTabChange(tab.id)}
+              className={`rounded-full border px-5 py-2 font-semibold text-sm border-blue-500 transition-all duration-200 ${activeTab === tab.id
+                  ? ' bg-blue-500 text-white'
+                  : ' text-gray-800 hover:border-light-blue/60'
+                }`}
+              role='radio'
+              aria-checked={activeTab === tab.id}
+            >
+              {tab.name}
+            </button>
+          ))}
+        </div>
+      </div>
 
-        ))
-      }</ul>
-
-      <span className='ms-auto pb-1'>
+      <span className='ms-auto self-end'>
         {isAddVisible && <AddButton title={'Add transaction'} action={addFormInstance} />}
       </span>
-
-      <button type='button' className={`text-2xl text-light-blue hover:text-dark-blue px-3 transition-transform duration-300 ${isCollapsed && 'rotate-180'}`} onClick={toggleCollapsed}>
-        <IoIosArrowUp />
-      </button>
-    </nav>
+    </div>
   )
 }
 

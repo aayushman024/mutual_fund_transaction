@@ -4,33 +4,32 @@ function NumberInput(props) {
   const { id, value, onChange, label, index, title, min, max, required, disable, step, updateCollapsed } = props;
 
   const handleInvalidInput = (e) => {
-    if(updateCollapsed)
+    if (updateCollapsed)
       updateCollapsed(false);
-  } 
+  }
 
   return (
     <div className='flex flex-col gap-1'>
-      <label 
+      <label className='text-[#656565] font-medium text-sm text-left'
         htmlFor={`${id}-${index}`}
-        className='text-gray-750 text-sm text-left'
-        >{label}
+      >{label}
       </label>
 
-      <input 
-        type="number" 
-        className='bg-transparent text-black-900 rounded-md border-2 w-full border-inactive-border py-2 px-2 outline-none focus-within:border-light-blue disabled:border-gray-200'
-        name={id} 
+      <input
+        type="number"
+        className='bg-white text-black font-medium rounded-full border border-inactive-border w-full py-1.5 px-3 text-sm outline-none focus-within:border-blue-700 disabled:border-gray-200 invalid:border-red-500 invalid:bg-red-50 focus:invalid:border-red-500 '
+        name={id}
         id={`${id}-${index}`}
         data-index={index}
         required={required}
         disabled={disable}
         min={min}
         max={max}
-        step={step? step: 1}
+        step={step ? step : 1}
         title={title}
         value={value}
         onInvalid={handleInvalidInput}
-        onChange={onChange}/>
+        onChange={onChange} />
     </div>
   )
 }

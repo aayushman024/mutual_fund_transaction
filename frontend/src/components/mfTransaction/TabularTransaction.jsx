@@ -1,25 +1,17 @@
-import React, { useEffect, useState } from 'react'
-import Tabs from './common/Tabs'
+import React, { useEffect, useMemo, useState } from 'react'
 import SystematicForm from './SystematicForm';
 import PurchRedempForm from './PurchRedempForm';
 import SwitchForm from './SwitchForm';
-import MinusButton from './common/MinusButton';
-import Badge from './common/Badge';
-import { handleAdd, handleRemove, handleUpdate as handleTransactionUpdate } from '../../redux/mfTransaction/TransactionSlice'
-import { handleAdd as systematicAdd, handleRemove as systematicRemove, resetSystematicData } from '../../redux/mfTransaction/SystematicDataSlice'
-import { handleAdd as purchRedempAdd, handleRemove as purchRedempRemove, resetPurchRedempData } from '../../redux/mfTransaction/PurchRedempDataSlice'
-import { handleAdd as switchAdd, handleRemove as switchRemove, resetSwitchData } from '../../redux/mfTransaction/SwitchDataSlice'
+import { handleRemove } from '../../redux/mfTransaction/TransactionSlice'
+import { handleRemove as systematicRemove } from '../../redux/mfTransaction/SystematicDataSlice'
+import { handleRemove as purchRedempRemove } from '../../redux/mfTransaction/PurchRedempDataSlice'
+import { handleRemove as switchRemove } from '../../redux/mfTransaction/SwitchDataSlice'
 import { useDispatch, useSelector } from 'react-redux';
+import { IoIosArrowDown } from 'react-icons/io';
+import { FiEdit2 } from 'react-icons/fi';
+import { RiDeleteBinLine } from 'react-icons/ri';
 
-// Tabs for form types 
-const tabs = [
-  { id: 'systematic', name: 'Systematic' },
-  { id: 'purchRedemp', name: 'Purchase/Redemption' },
-  { id: 'switch', name: 'Switch' },
-]
-
-function TabularTransaction({ idx, isAddVisible, didReset, hasReviewed, updateHasReviewed }) {
-  const [activeTab, setActiveTab] = useState('systematic');
+function TabularTransaction({ idx, transaction, didReset, hasReviewed, updateHasReviewed, reviewMode = false, transactionType, onEdit, allowCollapse = true }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [summary, setSummary] = useState({
     count: idx + 1,
@@ -39,9 +31,12 @@ function TabularTransaction({ idx, isAddVisible, didReset, hasReviewed, updateHa
   // use useDispatch hook to use reducers 
   const dispatch = useDispatch();
 
+  const effectiveTab = (reviewMode ? (transactionType || transaction) : transaction) || 'systematic';
+  const canCollapse = allowCollapse && !reviewMode;
+
   // function to update summary 
   const updateSummary = () => {
-    switch (activeTab) {
+    switch (effectiveTab) {
       case 'systematic':
         setSummary({
           count: idx + 1,
@@ -83,48 +78,79 @@ function TabularTransaction({ idx, isAddVisible, didReset, hasReviewed, updateHa
     }
   }
 
+  const activeTabLabel = useMemo(() => {
+    const labelMap = {
+      systematic: 'Systematic',
+      purchRedemp: 'Purchase/Redemption',
+      switch: 'Switch',
+    };
+    return labelMap[effectiveTab] || 'Systematic';
+  }, [effectiveTab]);
+
+  const summaryItems = useMemo(() => ([
+    { label: 'Transaction Type', value: summary.transactionType || '-' },
+    { label: 'MF (AMC) Name', value: summary.amcName || '-' },
+    { label: effectiveTab === 'switch' ? 'From Scheme' : 'Scheme Name', value: summary.fromScheme || '-' },
+    { label: effectiveTab === 'switch' ? 'To Scheme' : 'Source Scheme', value: summary.toScheme || '-' },
+    { label: 'Amount', value: summary.amount || '-' },
+  ]), [summary, effectiveTab]);
+
+  const reviewDetails = useMemo(() => {
+    if (effectiveTab === 'systematic') {
+      const details = [
+        { label: 'Transaction Type', value: systematicItem.systematicTraxType },
+        { label: 'Transaction For', value: systematicItem.systematicTraxFor },
+        { label: 'Scheme Option', value: systematicItem.systematicSchemeOption },
+        { label: 'Frequency', value: systematicItem.systematicFrequency },
+        { label: 'MF (AMC) Name', value: systematicItem.systematicMfAmcName },
+        { label: 'Scheme Name', value: systematicItem.systematicSchemeName },
+        { label: 'Source Scheme', value: systematicItem.systematicSourceScheme },
+        { label: 'Folio', value: systematicItem.systematicFolio },
+        { label: 'SIP Amount', value: systematicItem.sip_swp_stpAmount },
+        { label: 'Tenure of SIP', value: systematicItem.tenureOfSip_swp_stp },
+        { label: 'SIP Date', value: systematicItem.sip_stp_swpDate },
+        { label: 'First Transaction Amount', value: systematicItem.firstTransactionAmount },
+        { label: 'First Installment Payment Mode', value: systematicItem.systematicPaymentMode },
+      ];
+      if (systematicItem.systematicPaymentMode === 'Cheque') {
+        details.push({ label: 'Cheque Number', value: systematicItem.systematicChequeNumber });
+      }
+      return details;
+    }
+
+    if (effectiveTab === 'purchRedemp') {
+      const details = [
+        { label: 'Transaction Type', value: purchRedempItem.purch_RedempTraxType },
+        { label: 'MF (AMC) Name', value: purchRedempItem.purch_redempMfAmcName },
+        { label: 'Scheme Name', value: purchRedempItem.purch_redempSchemeName },
+        { label: 'Scheme Option', value: purchRedempItem.purch_redempSchemeOption },
+        { label: 'Folio', value: purchRedempItem.purch_redempFolio },
+        { label: 'Transaction Units / Amount', value: purchRedempItem.purch_redempTransactionUnits_Amount },
+        { label: 'Amount', value: purchRedempItem.purch_redempTransactionAmount || purchRedempItem.purch_redempTransactionUnits },
+        { label: 'Payment Mode', value: purchRedempItem.purch_redempPaymentMode },
+      ];
+      if (purchRedempItem.purch_redempPaymentMode === 'Cheque') {
+        details.push({ label: 'Cheque Number', value: purchRedempItem.purchaseChequeNumber });
+      }
+      return details;
+    }
+
+    return [
+      { label: 'Transaction Type', value: 'Switch' },
+      { label: 'MF (AMC) Name', value: switchItem.switchMfAmcName },
+      { label: 'From Scheme', value: switchItem.switchFromScheme },
+      { label: 'From Scheme Option', value: switchItem.switchFromSchemeOption },
+      { label: 'To Scheme', value: switchItem.switchToScheme },
+      { label: 'To Scheme Option', value: switchItem.switchToSchemeOption },
+      { label: 'Folio', value: switchItem.switchFolio },
+      { label: 'Transaction Units / Amount', value: switchItem.switchTransactionUnits_Amount },
+      { label: 'Amount', value: switchItem.switchTransactionAmount },
+    ];
+  }, [effectiveTab, systematicItem, purchRedempItem, switchItem]);
+
   // method to handle tab change 
-  const onTabChange = (tab) => {
-    setActiveTab(tab)
-
-    // NOT IN USE , Commented for now : this provide clearing all the field when tab changes between systematic, purch/redemp and switch so user gets empty form to fill,no value reminding from previous tab
-    // Reset fields when switching tabs
-    // if (tab === 'systematic') {
-    //     dispatch(resetPurchRedempData());
-    //     dispatch(resetSwitchData());
-    // } else if (tab === 'purchRedemp') {
-    //     dispatch(resetSystematicData());
-    //     dispatch(resetSwitchData());
-    // } else if (tab === 'switch') {
-    //     dispatch(resetSystematicData());
-    //     dispatch(resetPurchRedempData());
-    // }
-
-    // change type in transactions state also 
-    dispatch(handleTransactionUpdate({ index: idx, type: tab }))
-
-    // make hasReviewed false 
-    updateHasReviewed(false);
-  }
-
   const toggleCollapsed = () => {
     setIsCollapsed(prevState => !prevState)
-  }
-
-  // method to add new form instance 
-  const addFormInstance = () => {
-    dispatch(handleAdd());
-
-    // dispatch add handlers of systematic and other states also 
-    dispatch(systematicAdd())
-    dispatch(purchRedempAdd())
-    dispatch(switchAdd())
-
-    // collapse the current transaction form 
-    setIsCollapsed(true);
-
-    // make hasReviewed false 
-    updateHasReviewed(false);
   }
 
   // method to delete existing form instance at specified index 
@@ -160,65 +186,119 @@ function TabularTransaction({ idx, isAddVisible, didReset, hasReviewed, updateHa
         units: null
       })
     }
-  }, [systematicItem, purchRedempItem, switchItem])
+  }, [systematicItem, purchRedempItem, switchItem, effectiveTab])
+
+  useEffect(() => {
+    if (reviewMode && transactionType) {
+      setIsCollapsed(false);
+    }
+  }, [reviewMode, transactionType]);
 
   // side effect to handle reset after submission 
   useEffect(() => {
     if (didReset) {
       setIsCollapsed(false);
-      setActiveTab('systematic')
     }
 
   }, [didReset])
 
   // side effect to collapse after reviewed 
   useEffect(() => {
-    if (hasReviewed)
+    if (!canCollapse) {
+      setIsCollapsed(false);
+      return;
+    }
+    if (hasReviewed) {
       setIsCollapsed(true);
+    }
+  }, [hasReviewed, canCollapse])
 
-  }, [hasReviewed])
+  useEffect(() => {
+    if (reviewMode) {
+      setIsCollapsed(false);
+    }
+  }, [reviewMode]);
 
   return (
-    <div className='flex flex-col'>
-      <Tabs tabs={tabs} onTabChange={onTabChange} activeTab={activeTab} isCollapsed={isCollapsed} toggleCollapsed={toggleCollapsed} isAddVisible={isAddVisible} addFormInstance={addFormInstance} />
-      <div className='relative border border-gray-400 rounded-lg mt-2'>
-        <div className={`transition-all duration-300 ${isCollapsed ? 'max-h-screen' : 'max-h-0 overflow-hidden  delay-75'}`}>
-          <table className={`table-auto border-collapse mx-1 md:mx-3 my-2 `}>
-            <tbody>
-              <tr className="">
-                <td className="px-2 text-center whitespace-nowrap text-black-900 bg-gray-200 text-xs">{summary.count}</td>
-                <td className="px-2 py-1 border-r whitespace-nowrap">{summary.transactionType}</td>
-                <td className="px-2 py-1 border-r whitespace-nowrap">{summary.amcName}</td>
-                <td className="px-2 py-1 border-r whitespace-nowrap">
-                  <div>{summary.fromScheme}</div>
-                  <hr className="my-1" />
-                  <div>{summary.toScheme}</div>
-                </td>
-                <td className="px-2 py-1 whitespace-nowrap">
-                  <div>{summary.amount}</div>
-                  <hr className="my-1" />
-                  <div>{summary.units}</div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+    <div>
+      <div className='flex items-center justify-between px-1 py-2'>
+        <div className='text-base font-semibold text-black'>
+          Transaction {idx + 1} <span className='text-black'> - </span> {activeTabLabel}
         </div>
+        <div className='flex items-center gap-3'>
+          {(reviewMode || isCollapsed) && (
+            <button
+              type='button'
+              onClick={() => {
+                if (reviewMode && onEdit) {
+                  onEdit();
+                  return;
+                }
+                setIsCollapsed(false);
+              }}
+              className='flex items-center gap-1 text-sm text-light-blue hover:text-dark-blue'
+            >
+              <FiEdit2 className='text-base' />
+              Edit
+            </button>
+          )}
+          <button
+            type='button'
+            onClick={() => removeFormInstance(idx)}
+            className='flex items-center gap-1 text-sm text-red-500 hover:text-red-600'
+            title='Delete'
+          >
+            <RiDeleteBinLine className='text-base' />
+            Delete
+          </button>
+          {canCollapse && (
+            <button
+              type='button'
+              className={`rounded-full border border-gray-200 p-2 text-light-blue transition-transform duration-300 hover:border-light-blue/60 ${isCollapsed ? 'rotate-180' : ''}`}
+              onClick={toggleCollapsed}
+              aria-label={isCollapsed ? 'Expand transaction' : 'Collapse transaction'}
+            >
+              <IoIosArrowDown />
+            </button>
+          )}
+        </div>
+      </div>
 
-        <section className={`transition-all duration-300 ${isCollapsed ? "max-h-0 pointer-events-none overflow-hidden" : 'max-h-[1280px]'}`}>
-          <div className="flex justify-between my-2 mb-4 px-3">
-            <Badge text={'Transaction'} count={idx + 1} />
-            {idx > 0 && <div className='text-center -my-2'>
-              <MinusButton title={'Delete this transaction'} action={() => removeFormInstance(idx)} />
-            </div>}
+      <div className='border-t border-gray-300 px-2 pb-5 pt-4'>
+        {isCollapsed && canCollapse ? (
+          <div className='rounded-xl border border-gray-100 bg-gray-50 p-4'>
+            <div className='grid gap-4 md:grid-cols-2'>
+              {summaryItems.map((item) => (
+                <div key={item.label} className='flex items-center justify-between gap-3 border-b border-gray-200/60 pb-2 text-sm last:border-b-0 last:pb-0'>
+                  <span className='text-[#656565] font-normal'>{item.label}</span>
+                  <span className='font-medium text-black'>{item.value}</span>
+                </div>
+              ))}
+            </div>
           </div>
-
-          {
-            activeTab === 'systematic' ?
-              <SystematicForm index={idx} updateCollapsed={updateCollapsed} /> :
-              activeTab === 'purchRedemp' ?
-                <PurchRedempForm index={idx} updateCollapsed={updateCollapsed} /> :
-                <SwitchForm index={idx} updateCollapsed={updateCollapsed} />
-          }</section>
+        ) : reviewMode ? (
+          <div className='rounded-xl border border-gray-100 bg-gray-50 p-4 w-full min-w-0'>
+            <div className='grid gap-4 md:grid-cols-2'>
+              {reviewDetails.map((item) => (
+                <div key={item.label} className='grid grid-cols-[1.5fr_auto_2fr] items-center gap-6 text-sm '>
+                  <span className='text-gray-600 font-medium'>{item.label}</span>
+                  <span className='text-[#454545] font-medium text-center '>:</span>
+                  <span className='font-medium text-gray-900 '>{item.value || '-'}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <section className='transition-all duration-300'>
+            {effectiveTab === 'systematic' ? (
+              <SystematicForm index={idx} updateCollapsed={updateCollapsed} />
+            ) : effectiveTab === 'purchRedemp' ? (
+              <PurchRedempForm index={idx} updateCollapsed={updateCollapsed} />
+            ) : (
+              <SwitchForm index={idx} updateCollapsed={updateCollapsed} />
+            )}
+          </section>
+        )}
       </div>
     </div>
   )

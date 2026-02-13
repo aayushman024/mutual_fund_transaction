@@ -4,8 +4,9 @@ const transactionSlice = createSlice({
   name: 'transaction',
   initialState: ['systematic'], // | 'purchRedemp' | 'switch' 
   reducers: {
-    handleAdd: (state) => {
-      state.push('systematic');
+    handleAdd: (state, action) => {
+      const type = action?.payload || 'systematic';
+      state.push(type);
     },
     handleRemove: (state, action) => {
       const index = action.payload;

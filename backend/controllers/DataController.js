@@ -12,6 +12,7 @@ const Transactions = require("../models/Transactions");
 const { formatDateToDDMMYYYYHHMMSSss } = require("../utils/formatDate");
 const { schemeMap } = require("../utils/maps");
 const Employee = require("../models/Employee");
+const { toTitleCase } = require("../utils/formatString");
 
 
 const getKycStatus = async (req, res) => {

@@ -1,14 +1,18 @@
 import React from 'react'
 import { BsPlusLg } from "react-icons/bs";
 
-function AddButton({action, title}) {
+function AddButton({ action, title, text = 'Add Transaction' }) {
   return (
-    <button 
-      title={title} 
+    <button
+      title={title}
       onClick={action}
       type='button'
-      className='text-base text-dark-blue  p-[6px] md:p-2 rounded-full border-dark-blue border hover:bg-dark-blue hover:text-primary-white'
-    ><BsPlusLg />
+      className='flex items-center gap-2 rounded-full bg-light-blue px-4 py-2 text-sm text-primary-white shadow-sm hover:bg-dark-blue'
+    >
+      <span>{text}</span>
+      <span className='flex h-5 w-5 items-center justify-center rounded-full border border-primary-white/90 text-xs'>
+        <BsPlusLg />
+      </span>
     </button>
   )
 }
