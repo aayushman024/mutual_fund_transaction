@@ -21,7 +21,10 @@ function Header({ title, disableBack = false }) {
       <div className='w-full flex gap-2 items-center justify-start'>
         <button onClick={() => navigate(-1)}
           disabled={disableBack}
-          className='p-[10px] rounded-full hover:bg-gray-100 hidden md:block'>
+          className={`p-[10px] rounded-full hidden md:block transition-colors hover:bg-gray-100 
+            ${disableBack
+              ? 'text-gray-500 hover:cursor-pointer'
+              : 'text-black hover:text-black cursor-pointer'}`}>
           <IoArrowBackOutline />
         </button>
         <h3 className='text-xl md:text-3xl font-medium '>{title}</h3>

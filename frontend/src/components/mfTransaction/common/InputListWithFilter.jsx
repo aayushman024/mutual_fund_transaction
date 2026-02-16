@@ -131,7 +131,7 @@ function InputListWithFilter({
       >
 
         <input
-          className='bg-transparent text-black font-medium text-sm rounded-md w-full border-inactive-border py-1.5 px-4 outline-none focus-within:border-none disabled:border-gray-200'
+          className='bg-white text-black font-medium text-sm rounded-full w-full border-inactive-border py-1.5 px-4 outline-none focus-within:border-none disabled:border-gray-200'
           name={id}
           id={id}
           list={listName}

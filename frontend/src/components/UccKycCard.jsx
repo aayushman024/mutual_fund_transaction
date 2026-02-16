@@ -157,7 +157,7 @@ const UccKycCards = ({ pan, uccList, selectedUccId, onSelect }) => {
                   )}
                 >
                   {/* ===== TOP SECTION ===== */}
-                  <div className="flex justify-between items-center bg-blue-100 px-5 py-4 border-b-2 border-dashed border-blue-500">
+                  <div className="flex justify-between items-center bg-[#F3F8FF] px-5 py-4 border-b-2 border-dashed border-blue-500">
                     <div className="flex items-center gap-3">
                       <FaUserCircle className="text-4xl text-blue-400" />
                       <div>

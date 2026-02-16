@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import PrimaryButton from '../components/mfTransaction/common/PrimaryButton';
-// import Toast from '../components/Toast';
 import toast, { Toaster } from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
 import { handleAdd as systematicAdd, resetSystematicData } from '../redux/mfTransaction/SystematicDataSlice';
@@ -8,12 +7,9 @@ import { handleAdd as purchRedempAdd, resetPurchRedempData } from '../redux/mfTr
 import { handleAdd as switchAdd, resetSwitchData } from '../redux/mfTransaction/SwitchDataSlice';
 import { resetCommonData } from '../redux/mfTransaction/CommonDataSlice';
 import { resetAllOptionLists } from '../redux/mfTransaction/OptionListsSlice';
-// import Modal from '../mfTransaction/common/Modal';
-// import { IoMdCheckmarkCircle } from 'react-icons/io';
 import TabularTransaction from '../components/mfTransaction/TabularTransaction';
 import FormHeader from '../components/mfTransaction/FormHeader';
 import { handleAdd as transactionAdd, resetTransactions } from '../redux/mfTransaction/TransactionSlice';
-// import { updateToast } from '../redux/mfTransaction/ToastSlice';
 import Tabs from '../components/mfTransaction/common/Tabs';
 import { MdErrorOutline } from "react-icons/md";
 
@@ -48,6 +44,8 @@ const MfTransForm = () => {
   const [amc, setAmc] = useState("");
   const [kycStatusData, setKycStatusData] = useState([]);
   const [selectedUccId, setSelectedUccId] = useState(null);
+  const transactionRefs = useRef([]);
+  const pendingScrollIndex = useRef(null);
 
   // get all data states from store 
   const transactions = useSelector(state => state.transactions);
@@ -61,7 +59,6 @@ const MfTransForm = () => {
   //today updates 
   const fetchKycStatus = async (pan) => {
     try {
-      console.log("Kyc-status called inside MF-Transaform")
       const response = await fetch(`${backendUrl}/api/data/kyc-status/?pan=${pan}`, {
         method: "GET",
         credentials: "include"
@@ -130,6 +127,19 @@ const MfTransForm = () => {
       console.error("Internal server error while getting folios:", error.message);
     }
   };
+
+
+  useEffect(() => {
+    if (pendingScrollIndex.current === null) return;
+
+    const idx = pendingScrollIndex.current;
+    const node = transactionRefs.current[idx];
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    pendingScrollIndex.current = null;
+  }, [transactions.length]);
+
 
   useEffect(() => {
     if (pan?.length < 10) {
@@ -449,22 +459,16 @@ const MfTransForm = () => {
     }
   }
 
-  const typeLabelMap = {
-    systematic: 'Systematic',
-    purchRedemp: 'Purchase/Redemption',
-    switch: 'Switch',
-  };
   const handleAddTransaction = () => {
+    const newIndex = transactions.length; // index of new form, autoscroll to newly added form
+    pendingScrollIndex.current = newIndex;
+
     dispatch(transactionAdd(newTransactionType));
     dispatch(systematicAdd());
     dispatch(purchRedempAdd());
     dispatch(switchAdd());
     setHasReviewed(false);
 
-
-
-    const label = typeLabelMap[newTransactionType] || newTransactionType;
-    showSuccessToast({ message: `${label} type Transaction form added below...`, });
   };
 
   // method to submit form 
@@ -548,6 +552,7 @@ const MfTransForm = () => {
 
         {currentStep === 1 && (
           <div className='rounded-2xl bg-white p-6 shadow-sm flex flex-col gap-6 mt-5'>
+            {/* <div className='rounded-2xl bg-[#F9F9F9] p-6 shadow-sm flex flex-col gap-6 mt-5 border border-gray-200'> */}
             <div className='flex gap-6'>
               <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 1 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
               <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 2 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
@@ -583,7 +588,7 @@ const MfTransForm = () => {
               }}
             />
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 bg-white">
               <button type='button' className='text-sm text-black-900 ml-3 hover:text-gray-700 bg-gray' >
                 Cancel
               </button>
@@ -622,20 +627,25 @@ const MfTransForm = () => {
 
             <div className="flex flex-col gap-4">{
               transactions.map((transaction, idx) => (
-                <TabularTransaction
+                <div className="scroll-mt-24"
                   key={idx}
-                  idx={idx}
-                  transaction={transaction}
-                  didReset={didReset}
-                  hasReviewed={hasReviewed}
-                  updateHasReviewed={updateHasReviewed}
-                  allowCollapse={true}
-                />
+                  ref={(el) => (transactionRefs.current[idx] = el)} // for auto scrolling to newly added form
+                >
+                  <TabularTransaction
+                    // key={idx}
+                    idx={idx}
+                    transaction={transaction}
+                    didReset={didReset}
+                    hasReviewed={hasReviewed}
+                    updateHasReviewed={updateHasReviewed}
+                    allowCollapse={true}
+                  />
+                </div>
               ))
             }
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between ">
               <button type='button' className='text-sm text-black-900 ml-3 hover:text-gray-700'
                 onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))} >
                 Previous
