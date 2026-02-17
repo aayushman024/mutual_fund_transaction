@@ -1,7 +1,7 @@
 import React from 'react'
 
 function NumberInput(props) {
-  const { id, value, onChange, label, index, title, min, max, required, disable, step, updateCollapsed } = props;
+  const { id, value, onChange, label, index, title, min, max, required, disable, step, updateCollapsed, gap = 1 } = props;
 
   const handleInvalidInput = (e) => {
     if (updateCollapsed)
@@ -9,7 +9,7 @@ function NumberInput(props) {
   }
 
   return (
-    <div className='flex flex-col gap-1'>
+    <div className={`flex flex-col gap-${gap}`}>
       <label className='text-[#656565] font-medium text-sm text-left'
         htmlFor={`${id}-${index}`}
       >{label}

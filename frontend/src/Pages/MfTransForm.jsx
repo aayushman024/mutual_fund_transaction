@@ -56,31 +56,40 @@ const MfTransForm = () => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
   //today updates 
   const fetchKycStatus = async (pan) => {
     try {
-      const response = await fetch(`${backendUrl}/api/data/kyc-status/?pan=${pan}`, {
-        method: "GET",
-        credentials: "include"
+      const response = await fetch(`${backendUrl}/api/data/kycstatuscheck`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          Pan: pan,
+          detailCheck: "N",
+          detailedOutput: "N",
+        }),
       });
+
       const jsonRes = await response.json();
+      if (!response.ok) return;
 
-      if (!response.ok) {
-        console.error("Error fetching KYC status");
-        return;
-      }
-
-      setKycStatusData(jsonRes.data || []);
+      setKycStatusData(jsonRes);
     } catch (error) {
       console.error("Internal error fetching KYC:", error.message);
     }
   };
+
   const handlePanChange = (newPan) => {
     setPan(newPan);
+    // clear old investor data immediately
+    setUccList([]);
+    setUcc({});
+    setSelectedUccId(null);
+    setFoliosFromIwell([]);
     if (newPan?.length === 10) {
       fetchUccData(newPan);
       fetchFolios(newPan);
-      fetchKycStatus(newPan);
+      // fetchKycStatus(newPan);
     }
   };
 
@@ -88,29 +97,49 @@ const MfTransForm = () => {
     setName(newName);
   };
 
-  const fetchUccData = async () => {
+  const fetchUccData = async (panArg) => {
+    if (!panArg || panArg.length !== 10) {
+      setUccList([]);
+      setUcc({});
+      setSelectedUccId(null);
+      return;
+    }
     try {
-      const response = await fetch(`${backendUrl}/api/data/ucc/?pan=${pan}`, {
+      const response = await fetch(`${backendUrl}/api/data/ucc/?pan=${panArg}`, {
         method: "GET",
         credentials: "include",
       });
       const jsonData = await response.json();
 
       if (!response.ok) {
+        setUccList([]);
+        setUcc({});
+        setSelectedUccId(null);
         console.error("Error fetching UCC");
         return;
       }
 
-      setUccList(jsonData.data);
+      setUccList(jsonData.data || []);
+      if (!jsonData.data?.length) {
+        setUcc({});
+        setSelectedUccId(null);
+      }
     } catch (error) {
+      setUccList([]);
+      setUcc({});
+      setSelectedUccId(null);
       console.error("Internal server error while getting UCC data");
     }
   };
 
-  const fetchFolios = async () => {
+  const fetchFolios = async (panArg) => {
+    if (!panArg || panArg.length !== 10) {
+      setFoliosFromIwell([]);
+      return;
+    }
     try {
       const response = await fetch(
-        `${backendUrl}/api/data/iwell-folios/?pan=${pan}`,
+        `${backendUrl}/api/data/iwell-folios/?pan=${panArg}`,
         {
           method: "GET",
           credentials: "include",
@@ -118,12 +147,13 @@ const MfTransForm = () => {
       );
       const jsonRes = await response.json();
       if (!response.ok) {
-        console.error("Error fetching folios");
+        setFoliosFromIwell([]);
         return;
       }
 
-      setFoliosFromIwell(jsonRes.data);
+      setFoliosFromIwell(jsonRes.data || []);
     } catch (error) {
+      setFoliosFromIwell([]);
       console.error("Internal server error while getting folios:", error.message);
     }
   };
@@ -202,8 +232,6 @@ const MfTransForm = () => {
     if (!data.systematicMfAmcName) {
       alert.message = <span>Select one of the option in <span className='text-sm font-semibold '>MF (AMC) Name</span></span>
       showErrorToast({ header: alert.header, message: alert.message });
-
-
       return;
     }
     else if (['STP', 'Capital Appreciation STP', 'SWP', 'Capital Appreciation SWP'].includes(data.systematicTraxType) && !data.systematicSourceScheme) {
@@ -233,6 +261,18 @@ const MfTransForm = () => {
     }
     else if (data.systematicTraxType === 'SIP' && data.systematicTraxFor === 'Registration' && !data.systematicPaymentMode) {
       alert.message = <span>Select one of the option in <span className='text-sm font-semibold'>First Installment Payment Mode</span></span>
+      showErrorToast({ header: alert.header, message: alert.message });
+      return false;
+    } else if (['SIP', 'STP', 'SWP'].includes(data.systematicTraxType) && data.systematicTraxFor === 'Registration' && !data.systematicFrequency) {
+      alert.message = (<span> Select <span className='text-sm font-semibold'>Frequency</span> </span>);
+      showErrorToast({ header: alert.header, message: alert.message });
+      return false;
+    } else if (['STP', 'Capital Appreciation STP'].includes(data.systematicTraxType) && data.systematicTraxFor === 'Cancellation' && !data.firstTransactionAmount) {
+      alert.message = (<span> Enter the <span className='text-sm font-semibold'>First Transaction Amount</span> </span>);
+      showErrorToast({ header: alert.header, message: alert.message });
+      return false;
+    } else if (data.systematicPaymentMode === 'Cheque' && !data.systematicChequeNumber) {
+      alert.message = (<span> Enter the <span className='text-sm font-semibold'>Cheque Number</span> </span>);
       showErrorToast({ header: alert.header, message: alert.message });
       return false;
     }
@@ -441,7 +481,7 @@ const MfTransForm = () => {
     if (currentStep === 2) {
       let alert = {
         type: 'error',
-        header: 'Submission Error',
+        header: 'Submission Error !',
         message: ''
       }
 
@@ -449,8 +489,8 @@ const MfTransForm = () => {
       if (validationErrorOccurred) return;
 
       if (!allTransactions.purchRedempData.length && !allTransactions.systematicData.length && !allTransactions.switchData.length) {
-        alert.message = <span>Please complete any one transaction before proceeding</span>;
-        toast.error(alert.message, { duration: Infinity });
+        alert.message = <span className='text-sm '>Please complete any one transaction before proceeding</span>;
+        showErrorToast({ header: alert.header, message: alert.message });
         return;
       }
 
@@ -481,7 +521,7 @@ const MfTransForm = () => {
 
     let alert = {
       type: 'error',
-      header: 'Submission Error',
+      header: 'Submission Error !',
       message: ''
     }
 
@@ -551,8 +591,8 @@ const MfTransForm = () => {
       <form onSubmit={submitForm} className='mx-2 flex flex-col gap-y-8 pb-6 md:mx-8 min-h-[calc(100vh-12vh)] '>
 
         {currentStep === 1 && (
-          <div className='rounded-2xl bg-white p-6 shadow-sm flex flex-col gap-6 mt-5'>
-            {/* <div className='rounded-2xl bg-[#F9F9F9] p-6 shadow-sm flex flex-col gap-6 mt-5 border border-gray-200'> */}
+          // <div className='rounded-2xl bg-white p-6 shadow-sm flex flex-col gap-6 mt-5 border border-black'>
+          <div className='rounded-2xl bg-[#F9F9F9] p-6 shadow-sm flex flex-col gap-6 mt-5 '>
             <div className='flex gap-6'>
               <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 1 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
               <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 2 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>

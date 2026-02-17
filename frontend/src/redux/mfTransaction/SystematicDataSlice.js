@@ -80,7 +80,8 @@ const systematicDataSlice = createSlice({
                 item.systematicFrequency = ''; // Not needed for Pause
                 item.systematicPaymentMode = ''; 
                 item.systematicChequeNumber = ''; 
-                item.firstTransactionAmount = ''; 
+                item.firstTransactionAmount = '';
+                item.tenureOfSip_swp_stp = item.tenureOfSip_swp_stp || 9999;
                 item.sip_stp_swpDate = ''; 
                 item.sipPauseMonths = item.sipPauseMonths || ''; 
 
@@ -90,7 +91,7 @@ const systematicDataSlice = createSlice({
                 item.systematicFrequency = ''; 
                 item.systematicPaymentMode = ''; 
                 item.systematicChequeNumber = ''; 
-                item.firstTransactionAmount = ''; 
+                item.firstTransactionAmount = '1'; 
                 item.sip_stp_swpDate = ''; 
                 item.sipPauseMonths = ''; 
             } else {

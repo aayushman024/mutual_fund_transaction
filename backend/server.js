@@ -20,7 +20,7 @@ const startServer = async () => {
   console.log("🔐  Central Command...");
   // 🔐 STEP 1: Load secrets FIRST
   const config = await loadOpsSecrets();
-  
+
   // 🔌 STEP 2: Connect DBs AFTER secrets exist
   const milestoneDbConnection = connectToMilestoneDB();
   await connetToTransactionsDb();
@@ -31,93 +31,101 @@ const startServer = async () => {
   // wrap express in http server
   const server = http.createServer(app);
 
-// Configure --- SESSION --- middleware
-app.use(
-  session({
-    // secret: process.env.EXPRESS_SESSION_SECRET,
-    secret: config.EXPRESS_SESSION_SECRET,
-    resave: false,
-    saveUninitialized: true,
-    store: MongoStore.create({
-      mongoUrl: config.MONGO_URI,
-      dbName: TRANSACTION_DB_NAME, // database name
-      ttl: 24 * 60 * 60, // 1-day session expiration
-    }),
-    cookie: {
-      httpOnly: true,
-      secure: false,
-      maxAge: 24 * 60 * 60 * 1000,
+  // Configure --- SESSION --- middleware
+  app.use(
+    session({
+      // secret: process.env.EXPRESS_SESSION_SECRET,
+      secret: config.EXPRESS_SESSION_SECRET,
+      resave: false,
+      saveUninitialized: true,
+      store: MongoStore.create({
+        mongoUrl: config.MONGO_URI,
+        dbName: TRANSACTION_DB_NAME, // database name
+        ttl: 24 * 60 * 60, // 1-day session expiration
+      }),
+      cookie: {
+        httpOnly: true,
+        secure: false,
+        maxAge: 24 * 60 * 60 * 1000,
+      },
+    })
+  );
+
+  // Get allowed origins from environment variable
+  // const allowedOrigins = process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",") : [];
+  const allowedOrigins = config.ALLOWED_ORIGINS ? config.ALLOWED_ORIGINS.split(",") : [];
+
+
+  // CORS configuration
+  const corsOptions = {
+    origin: (origin, callback) => {
+      if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
     },
-  })
-);
+    credentials: true,
+    exposedHeaders: ['Content-Disposition']
+  };
 
-// Get allowed origins from environment variable
-// const allowedOrigins = process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",") : [];
-const allowedOrigins = config.ALLOWED_ORIGINS ? config.ALLOWED_ORIGINS.split(",") : [];
+  app.use(cors(corsOptions));
+  app.use(express.json());
 
-
-// CORS configuration
-const corsOptions = {
-  origin: (origin, callback) => {
-    if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
+  /* ---------------- SOCKET.IO ---------------- */
+  // create socket server
+  const io = new Server(server, {
+    cors: {
+      origin: allowedOrigins,
+      credentials: true
     }
-  },
-  credentials: true,
-  exposedHeaders: ['Content-Disposition']
-};
-
-app.use(cors(corsOptions));
-app.use(express.json());
-
-/* ---------------- SOCKET.IO ---------------- */
-// create socket server
-const io = new Server(server, {
-  cors: {
-    origin: allowedOrigins,
-    credentials: true
-  }
-});
-
-// Socket connection handler
-io.on("connection", (socket) => {
-  console.log("🟢 New client connected:", socket.id);
-
-  socket.on("disconnect", () => {
-    console.log("🔴 Client disconnected:", socket.id);
   });
-});
 
-// make io accessible in routes/controllers
-app.set("io", io);
+  // Socket connection handler
 
-// app.use(express.static(path.join(__dirname, "../frontend/build")));
+  io.on("connection", (socket) => {
+    console.log("🟢 OPS socket connected:", socket.id);
 
-// Middleware to provide db access
-function dbAccess(req, res, next) {
-  req.milestoneDb = milestoneDbConnection;
-  next();
-}
+    socket.on("newTransaction", (payload) => {
+      console.log("📥 Received newTransaction from MF");
 
-app.use(dbAccess); // Use the middleware
+      // rebroadcast to all frontend clients
+      io.emit("newTransaction", payload);
+    });
 
-app.use('/auth', authRoutes);
-app.post('/api/send-mail', verifyUser, sendEmailController);
+    socket.on("disconnect", () => {
+      console.log("🔴 OPS socket disconnected:", socket.id);
+    });
+  });
 
-// Centralized Routes
-app.use('/api', router);
+  // make io accessible in routes/controllers
+  app.set("io", io);
 
-// wildcard route to serve react using express
-// app.get("*", (_req, res) => {
-//   res.sendFile(path.join(__dirname, "../frontend/build/index.html"));
-// });
+  // app.use(express.static(path.join(__dirname, "../frontend/build")));
 
-// Start the server and connect to MongoDB
-server.listen(port, async () => {
-  console.log(`Server running on http://localhost:${port}/`);
-});
+  // Middleware to provide db access
+  function dbAccess(req, res, next) {
+    req.milestoneDb = milestoneDbConnection;
+    next();
+  }
+
+  app.use(dbAccess); // Use the middleware
+
+  app.use('/auth', authRoutes);
+  app.post('/api/send-mail', verifyUser, sendEmailController);
+
+  // Centralized Routes
+  app.use('/api', router);
+
+  // wildcard route to serve react using express
+  // app.get("*", (_req, res) => {
+  //   res.sendFile(path.join(__dirname, "../frontend/build/index.html"));
+  // });
+
+  // Start the server and connect to MongoDB
+  server.listen(port, async () => {
+    console.log(`Server running on http://localhost:${port}/`);
+  });
 }
 
 //  SINGLE ENTRY POINT

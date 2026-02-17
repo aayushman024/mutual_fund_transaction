@@ -37,8 +37,7 @@ const determineBseStatus = (item) => {
 
 const fetchKycStatusApi = async (pan) => {
   try {
-    console.log("KYCStatusCheck called inside UI")
-    const res = await fetch(`${backendUrl}/api/data/KYCStatusCheck`, {
+    const res = await fetch(`${backendUrl}/api/data/kycstatuscheck`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -55,6 +54,8 @@ const fetchKycStatusApi = async (pan) => {
 
 const getKycStatus = async (pan) => {
   const cacheKey = `${CACHE_PREFIX}${pan}`;
+
+  // Check if the KYC status is already in the cache
   const cached = await localforage.getItem(cacheKey);
   const now = Date.now();
 
@@ -62,16 +63,23 @@ const getKycStatus = async (pan) => {
     return cached;
   }
 
+  // If not in cache or cache expired, make the API call
   const status = await fetchKycStatusApi(pan);
   if (!status) return null;
 
   status.timestamp = now;
+  // Get the current cache order
   let order = await getCacheOrder();
 
+  // remove existing key if present
+  order = order.filter(k => k !== cacheKey);
+
+  // If the cache size limit is reached, remove the oldest item
   if (order.length >= MAX_CACHE_SIZE) {
     await localforage.removeItem(order.shift());
   }
 
+  // Add the new item to the cache and update the order
   order.push(cacheKey);
   await localforage.setItem(cacheKey, status);
   await updateCacheOrder(order);
@@ -150,21 +158,21 @@ const UccKycCards = ({ pan, uccList, selectedUccId, onSelect }) => {
 
               return (
                 <div key={ucc._id} onClick={() => onSelect(ucc)}
-                  className={clsx("rounded-xl border cursor-pointer overflow-hidden transition",
+                  className={clsx("rounded-xl bg-white cursor-pointer transition",
                     isSelected
                       ? "border-blue-600 ring-2 ring-blue-400 shadow-lg"
-                      : "border-gray-200 hover:shadow-md"
+                      : "border-gray-300 hover:shadow-md"
                   )}
                 >
                   {/* ===== TOP SECTION ===== */}
-                  <div className="flex justify-between items-center bg-[#F3F8FF] px-5 py-4 border-b-2 border-dashed border-blue-500">
+                  <div className="flex justify-between items-center bg-[#F3F8FF] px-5 py-4 rounded-t-xl border-2 border-dashed border-blue-600">
                     <div className="flex items-center gap-3">
                       <FaUserCircle className="text-4xl text-blue-400" />
                       <div>
                         <p className="font-semibold text-gray-900">
-                          {ucc.Primary_Holder_First_Name} ({ucc.Primary_Holder_PAN})
+                          {ucc.Primary_Holder_First_Name}
                         </p>
-                        <p className="text-sm text-gray-600"> UCC- {ucc._id} </p>
+                        <p className="text-sm text-gray-600">{ucc._id} </p>
                       </div>
                     </div>
                     <span className={clsx("px-4 py-2 rounded-full text-sm font-medium", badge.cls)}>

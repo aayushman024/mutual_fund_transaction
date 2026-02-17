@@ -361,6 +361,7 @@ function SystematicForm({ index, updateCollapsed }) {
             index={index}
             label='Frequency'
             name={`systematicFrequency-${index}`}
+            noWrap={true}
             options={frequencyOptions}
             selectedOption={systematicItem.systematicFrequency}
             onChange={handleInputChange}

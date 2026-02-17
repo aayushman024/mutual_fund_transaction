@@ -394,7 +394,8 @@ const postTransForm = async (req, res) => {
         ccAddress: "pramod@niveshonline.com"
       });
 
-      // Broadcast new transaction to all clients
+      // Broadcast new transaction to all clients in OPS room using Socket.IO
+      // console.log("🚀 Emitting newTransaction to OPS:", allFormsData.length);
       io.emit("newTransaction", allFormsData);
 
       res.status(201).json({ message: "Saved", data: allFormsData });

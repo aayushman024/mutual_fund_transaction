@@ -97,7 +97,7 @@ function SwitchForm({ index, updateCollapsed }) {
     if (isAmount) {
       dispatch(handleChange({
         name: 'switchTransactionAmount',
-        value: '',
+        value: 1,
         index
       }));
     }
@@ -105,7 +105,7 @@ function SwitchForm({ index, updateCollapsed }) {
     if (isUnitDirect) {
       dispatch(handleChange({
         name: 'switchTransactionAmount',
-        value: '',
+        value: 1,
         index
       }));
     }
@@ -228,6 +228,7 @@ function SwitchForm({ index, updateCollapsed }) {
             value={switchItem.switchTransactionAmount}
             onChange={handleInputChange}
             updateCollapsed={updateCollapsed}
+            gap={3}
           />
         )}
         <div />
