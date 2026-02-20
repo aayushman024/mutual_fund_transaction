@@ -158,14 +158,14 @@ const UccKycCards = ({ pan, uccList, selectedUccId, onSelect }) => {
 
               return (
                 <div key={ucc._id} onClick={() => onSelect(ucc)}
-                  className={clsx("rounded-xl bg-white cursor-pointer transition",
+                  className={clsx("rounded-xl bg-white cursor-pointer border overflow-hidden transition",
                     isSelected
                       ? "border-blue-600 ring-2 ring-blue-400 shadow-lg"
                       : "border-gray-300 hover:shadow-md"
                   )}
                 >
                   {/* ===== TOP SECTION ===== */}
-                  <div className="flex justify-between items-center bg-[#F3F8FF] px-5 py-4 rounded-t-xl border-2 border-dashed border-blue-600">
+                  <div className="flex justify-between items-center bg-[#F3F8FF] px-5 py-2 border-b-2 border-dashed border-blue-600">
                     <div className="flex items-center gap-3">
                       <FaUserCircle className="text-4xl text-blue-400" />
                       <div>

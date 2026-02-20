@@ -224,7 +224,7 @@ const MfTransForm = () => {
     // default alert state 
     let alert = {
       type: 'error',
-      header: 'Validation Error in Systematic Form ' + number,
+      header: 'Validation Error in Systematic Transaction ' + number,
       message: ''
     }
 
@@ -286,7 +286,7 @@ const MfTransForm = () => {
     // default alert state 
     let alert = {
       type: 'error',
-      header: 'Validation Error in Purchase/Redemption Form ' + number,
+      header: 'Validation Error in Purchase/Redemption Transaction ' + number,
       message: ''
     }
 
@@ -330,7 +330,7 @@ const MfTransForm = () => {
     // default alert state
     let alert = {
       type: 'error',
-      header: 'Validation Error in Switch Form ' + number,
+      header: 'Validation Error in Switch Transaction ' + number,
       message: ''
     }
 
@@ -592,7 +592,7 @@ const MfTransForm = () => {
 
         {currentStep === 1 && (
           // <div className='rounded-2xl bg-white p-6 shadow-sm flex flex-col gap-6 mt-5 border border-black'>
-          <div className='rounded-2xl bg-[#F9F9F9] p-6 shadow-sm flex flex-col gap-6 mt-5 '>
+          <div className='rounded-2xl bg-white p-6 shadow-sm flex flex-col gap-6 mt-5 '>
             <div className='flex gap-6'>
               <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 1 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
               <span className={`h-1.5 flex-1 rounded-full ${currentStep >= 2 ? 'bg-blue-500' : 'bg-blue-200'}`}></span>
