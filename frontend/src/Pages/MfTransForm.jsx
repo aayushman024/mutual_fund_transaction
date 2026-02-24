@@ -15,7 +15,7 @@ import { MdErrorOutline } from "react-icons/md";
 
 //today updates
 import Header from '../components/Header';
-import UccKycCards from '../components/UccKycCard';
+import UccKycTable from '../components/UccKycTable';
 import { useNavigate } from 'react-router-dom';
 const backendUrl = import.meta.env.VITE_API_URL;
 
@@ -605,7 +605,7 @@ const MfTransForm = () => {
             />
 
 
-            <UccKycCards
+            <UccKycTable
               pan={pan}
               uccList={uccList}
               selectedUccId={selectedUccId}

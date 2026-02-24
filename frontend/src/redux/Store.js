@@ -14,8 +14,6 @@ import switchDataReducer from './mfTransaction/SwitchDataSlice';
 import commonDataReducer from './mfTransaction/CommonDataSlice';
 import optionListsReducer from './mfTransaction/OptionListsSlice';
 import transactionReducer from './mfTransaction/TransactionSlice';
-import toastSlice from './mfTransaction/ToastSlice';
-
 
 export const store = configureStore({
     reducer:{
@@ -35,6 +33,5 @@ export const store = configureStore({
         commonData: commonDataReducer,
         optionLists: optionListsReducer,
         transactions: transactionReducer,
-        toast: toastSlice,
     }
 })

@@ -640,18 +640,27 @@ const Details = () => {
     if (error) { updateStatusAfter4s(resetError) }
   }, [orderIdStatus, noteUpdateStatus, linkGenerateStatus, error])
 
+  // NEW ONE LOGIC FOR KYC IN CACHE
   const handleGetKycStatus = async (pan) => {
-  if (!pan) return;
-  setKycLoading(prev => ({ ...prev, [pan]: true }));
+    if (!pan) return;
+    setKycLoading(prev => ({ ...prev, [pan]: true }));
 
-  try {
-    // 1️⃣ Check cache
-    const cachedStatus = await getCachedKycStatus(pan);
+    try {
+      // 1️⃣ Check cache
+      const cached = await getCachedKycStatus(pan);
 
-    if (cachedStatus) {
-      setKycStatus(prev => ({ ...prev, [pan]: cachedStatus }));
-    } else {
-      // 2️⃣ Fetch from API
+      if (cached) {
+        const cachedStatus =
+          typeof cached === 'string'
+            ? cached : cached.Status
+              ? (cached.Status.startsWith("KYC ") ? cached.Status.slice(4).trim() : cached.Status)
+              : cached.status || '';
+
+        if (cachedStatus) {
+          setKycStatus(prev => ({ ...prev, [pan]: cachedStatus }));
+        }
+      } else {
+        // 2️⃣ Fetch from API
         const result = await fetchKycStatus(pan);
 
         if (result && result.Status) {
@@ -661,8 +670,8 @@ const Details = () => {
 
           setKycStatus(prev => ({ ...prev, [pan]: status }));
 
-          // 3️⃣ Store in cache
-          await storeKycStatusInCache(pan, status);
+          // 3️⃣ Store in cache full object so UCC table can reuse it
+          await storeKycStatusInCache(pan, result);
         }
       }
     } catch (err) {
@@ -671,6 +680,41 @@ const Details = () => {
       setKycLoading(prev => ({ ...prev, [pan]: false }));
     }
   };
+
+
+  // OLD ONE LOGIC FOR KYC IN CACHE
+
+  // const handleGetKycStatus = async (pan) => {
+  // if (!pan) return;
+  // setKycLoading(prev => ({ ...prev, [pan]: true }));
+
+  // try {
+  //   // 1️⃣ Check cache
+  //   const cachedStatus = await getCachedKycStatus(pan);
+
+  //   if (cachedStatus) {
+  //     setKycStatus(prev => ({ ...prev, [pan]: cachedStatus }));
+  //   } else {
+  //     // 2️⃣ Fetch from API
+  //       const result = await fetchKycStatus(pan);
+
+  //       if (result && result.Status) {
+  //         const status = result.Status.startsWith("KYC ")
+  //           ? result.Status.slice(4).trim()
+  //           : result.Status;
+
+  //         setKycStatus(prev => ({ ...prev, [pan]: status }));
+
+  //         // 3️⃣ Store in cache
+  //         await storeKycStatusInCache(pan, status);
+  //       }
+  //     }
+  //   } catch (err) {
+  //     console.error(`[ERROR] KYC check failed for ${pan}`, err);
+  //   } finally {
+  //     setKycLoading(prev => ({ ...prev, [pan]: false }));
+  //   }
+  // };
 
   // used to capture original transaction states for fraction level change detection
   useEffect(() => {
